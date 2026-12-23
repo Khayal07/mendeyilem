@@ -35,12 +35,8 @@ function options(state: GameState, playerId: string) {
 }
 
 describe("birinci gecə", () => {
-  test.each(["citizen", "mafia", "doctor", "maniac"])("%s yalnız şübhəsini yazır", (id) => {
+  test.each(["citizen", "mafia", "don", "doctor", "maniac"])("%s yalnız şübhəsini yazır", (id) => {
     expect(options(night({ round: 1 }), id)).toEqual({ suspect: except(id) });
-  });
-
-  test("Don yalnız yoxlayır", () => {
-    expect(options(night({ round: 1 }), "don")).toEqual({ don_check: except("don") });
   });
 
   test("komissar və məşuqə adi hərəkətini edir", () => {
@@ -55,15 +51,8 @@ describe("sonrakı gecələr", () => {
     expect(options(night(), "citizen")).toEqual({ suspect: except("citizen") });
   });
 
-  test("mafiya öz üzvünü seçə bilmir", () => {
-    expect(options(night(), "mafia")).toEqual({ mafia_kill: except("don", "mafia") });
-  });
-
-  test("Don həm qurban seçir, həm yoxlayır", () => {
-    expect(options(night(), "don")).toEqual({
-      mafia_kill: except("don", "mafia"),
-      don_check: except("don"),
-    });
+  test.each(["mafia", "don"])("%s qurban seçir, amma öz üzvünü seçə bilmir", (id) => {
+    expect(options(night(), id)).toEqual({ mafia_kill: except("don", "mafia") });
   });
 
   test.each([

@@ -10,7 +10,7 @@ export type Winner = "town" | "mafia" | "maniac" | "draw";
 export type Channel = "all" | "mafia" | "dead";
 
 export type ActionKind =
-  | "mafia_kill" | "don_check" | "commissar_check"
+  | "mafia_kill" | "commissar_check"
   | "doctor_save" | "mistress_block" | "maniac_kill"
   | "suspect"   // oyuna təsir etməyən seçim
   | "ready"     // gecə seçimini bağlayır
@@ -50,7 +50,6 @@ export type GameEvent = { id: string; round: number } & (
   | { type: "died" | "lynched" | "left"; playerId: string; role: Role | null }
   | { type: "nobody_died" | "nobody_lynched" | "blocked" }
   | { type: "commissar_result"; playerId: string; result: "mafia" | "maniac" | "clean" }
-  | { type: "don_result"; playerId: string; isCommissar: boolean }
 );
 
 export interface ChatMessage {

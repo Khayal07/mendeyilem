@@ -15,11 +15,8 @@ export function availableActions(state: GameState, playerId: string): AvailableA
     case "citizen":
       return [action("suspect", others)];
     case "mafia":
-      return [firstNight ? action("suspect", others) : action("mafia_kill", notMafia)];
     case "don":
-      return firstNight
-        ? [action("don_check", others)]
-        : [action("mafia_kill", notMafia), action("don_check", others)];
+      return [firstNight ? action("suspect", others) : action("mafia_kill", notMafia)];
     case "commissar":
       return [action("commissar_check", others)];
     case "doctor": {

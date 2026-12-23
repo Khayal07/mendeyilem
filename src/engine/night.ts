@@ -22,7 +22,7 @@ export function resolveNight(state: GameState, actions: Action[], rng: Rng): Gam
     events.push({ id: `${round}:blocked:${blockedId}`, round, type: "blocked", playerId: blockedId });
   }
 
-  // 2. Yoxlamalar
+  // 2. Komissarın yoxlaması
   const checkedId = targetOf(active, "commissar_check");
   if (checkedId) {
     const role = roleOf(checkedId);
@@ -31,13 +31,6 @@ export function resolveNight(state: GameState, actions: Action[], rng: Rng): Gam
     events.push({
       id: `${round}:commissar_result:${checkedId}`, round,
       type: "commissar_result", playerId: checkedId, result,
-    });
-  }
-  const donCheckedId = targetOf(active, "don_check");
-  if (donCheckedId) {
-    events.push({
-      id: `${round}:don_result:${donCheckedId}`, round,
-      type: "don_result", playerId: donCheckedId, isCommissar: roleOf(donCheckedId) === "commissar",
     });
   }
 

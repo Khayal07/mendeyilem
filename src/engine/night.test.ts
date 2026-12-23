@@ -34,7 +34,6 @@ const maniacKill = (targetId: string | null) => act("maniac", "maniac_kill", tar
 const save = (targetId: string | null) => act("doctor", "doctor_save", targetId);
 const block = (targetId: string | null) => act("mistress", "mistress_block", targetId);
 const check = (targetId: string) => act("commissar", "commissar_check", targetId);
-const donCheck = (targetId: string) => act("don", "don_check", targetId);
 
 // Təsadüf gözlənilmir: çağırılsa, test yıxılır.
 const noRng: Rng = () => {
@@ -92,11 +91,9 @@ describe("birinci gecə", () => {
     expect(after).toMatchObject({ doctorSelfSaveUsed: false, lastDoctorTargetId: null });
   });
 
-  test("komissar, Don və məşuqə işləyir", () => {
-    const after = resolveNight(
-      night({ round: 1 }), [check("don"), donCheck("commissar"), block("mafia1")], noRng);
+  test("komissar və məşuqə işləyir", () => {
+    const after = resolveNight(night({ round: 1 }), [check("don"), block("mafia1")], noRng);
     expect(eventsOf(after, "commissar_result")).toHaveLength(1);
-    expect(eventsOf(after, "don_result")).toHaveLength(1);
     expect(eventsOf(after, "blocked")).toMatchObject([{ playerId: "mafia1" }]);
     expect(after.lastMistressTargetId).toBe("mafia1");
   });
@@ -150,13 +147,10 @@ describe("məşuqə", () => {
       .toEqual(["nigar"]);
   });
 
-  test("bloklanmış Donun səsi də, yoxlaması da yoxdur", () => {
-    const actions = [
-      kill("don", "ali"), donCheck("commissar"), kill("mafia1", "nigar"), block("don"),
-    ];
+  test("bloklanmış Donun səsi sayılmır", () => {
+    const actions = [kill("don", "ali"), kill("mafia1", "nigar"), block("don")];
     const after = resolveNight(night(), actions, noRng);
     expect(killed(night(), actions)).toEqual(["nigar"]);
-    expect(eventsOf(after, "don_result")).toEqual([]);
     expect(eventsOf(after, "blocked")).toEqual([
       { id: "2:blocked:don", round: 2, type: "blocked", playerId: "don" },
     ]);
@@ -182,20 +176,13 @@ describe("məşuqə", () => {
   });
 });
 
-describe("yoxlamalar", () => {
+describe("komissarın yoxlaması", () => {
   test.each([
     ["mafia1", "mafia"], ["don", "mafia"], ["maniac", "maniac"], ["ali", "clean"],
   ])("komissar %s üçün %s cavabı alır", (target, result) => {
     const after = resolveNight(night(), [check(target)], noRng);
     expect(eventsOf(after, "commissar_result")).toEqual([
       { id: `2:commissar_result:${target}`, round: 2, type: "commissar_result", playerId: target, result },
-    ]);
-  });
-
-  test.each([["commissar", true], ["ali", false]])("Don %s üçün %s cavabı alır", (target, isCommissar) => {
-    const after = resolveNight(night(), [donCheck(target)], noRng);
-    expect(eventsOf(after, "don_result")).toEqual([
-      { id: `2:don_result:${target}`, round: 2, type: "don_result", playerId: target, isCommissar },
     ]);
   });
 });
