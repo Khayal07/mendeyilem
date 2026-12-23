@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeGameRoom, applyNightFixture } from "./fixtures/game";
-import { nightSelection, nightTargets, morningEvents } from "./game-view";
+import { nightSelection, actionTargets, morningEvents } from "./game-view";
 import { phaseSeconds, timerText } from "./phase-clock";
 
 describe("gecə görünüşü", () => {
   it("oyunçuları yalnız serverin hədəf siyahısından və eyni sırada göstərir", () => {
     const room = makeGameRoom({ phase: "night", role: "commissar" });
     const action = nightSelection(room.game)!;
-    expect(nightTargets({ ...action, targetIds: ["p4", "naməlum", "p1"] }, room.players)
+    expect(actionTargets({ ...action, targetIds: ["p4", "naməlum", "p1"] }, room.players)
       .map((player) => player.name)).toEqual(["Tural", "Aysel"]);
   });
 

@@ -63,7 +63,7 @@ export function nightQuestion(action: NightSelection) {
   return questions[action.kind];
 }
 
-export function nightTargets(action: NightSelection, players: readonly PlayerView[]) {
+export function actionTargets(action: Pick<AvailableAction, "targetIds">, players: readonly PlayerView[]) {
   const byId = new Map(players.map((player) => [player.id, player]));
   return action.targetIds.flatMap((id) => {
     const player = byId.get(id);

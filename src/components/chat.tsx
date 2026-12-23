@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ChatMessage } from "@/shared/types";
+import { MESSAGE_MAX_LENGTH } from "../shared/api";
 import { Button } from "./ui";
 import styles from "./chat.module.css";
 
@@ -61,7 +62,7 @@ export function Chat({ title = "Ümumi chat", messages, meId, readNotice, onSend
       {onSend ? (
         <>
           <form className={styles.composer} onSubmit={submit}>
-            <input aria-label="Mesaj yaz" placeholder="Mesaj yaz…" value={draft} maxLength={500} required
+            <input aria-label="Mesaj yaz" placeholder="Mesaj yaz…" value={draft} maxLength={MESSAGE_MAX_LENGTH} required
               readOnly={sending} onChange={(event) => { setDraft(event.target.value); setError(undefined); }} />
             <Button type="submit" disabled={sending || !draft.trim()}>Göndər</Button>
           </form>

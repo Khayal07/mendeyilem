@@ -7,6 +7,7 @@ import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
 import { makeGameRoom } from "@/client/fixtures/game";
+import { makeDiscussionRoom, makeFinalRoom, makeVoteResultRoom, makeVotingRoom } from "@/client/fixtures/day";
 import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
@@ -52,6 +53,28 @@ const screens = [
   ["morning-result", "Səhər · yoxlamanın nəticəsi", game({ phase: "morning", personal: "result" }, "personal")],
   ["morning-blocked", "Səhər · bloklandın", game({ phase: "morning", role: "doctor", personal: "blocked" }, "personal")],
   ["morning-empty", "Səhər · şəxsi xəbər yoxdur", game({ phase: "morning", viewer: "spectator" }, "personal")],
+  ["discussion", "Müzakirə · chat", () => <PreviewGame fixture={makeDiscussionRoom()} />],
+  ["discussion-players", "Müzakirə · oyunçular", () => <PreviewGame fixture={makeDiscussionRoom()} panel="players" />],
+  ["discussion-dead", "Müzakirə · ölü oyunçu", () => <PreviewGame fixture={makeDiscussionRoom("dead")} />],
+  ["discussion-spectator", "Müzakirə · tamaşaçı", () => <PreviewGame fixture={makeDiscussionRoom("spectator")} />],
+  ["voting", "Səsvermə · açıq", () => <PreviewGame fixture={makeVotingRoom()} />],
+  ["voting-selected", "Səsvermə · səs verildi", () => <PreviewGame fixture={makeVotingRoom("alive", true)} />],
+  ["voting-ballots", "Səsvermə · açıq səslər", () => <PreviewGame fixture={makeVotingRoom("alive", true)} panel="ballots" />],
+  ["voting-chat", "Səsvermə · chat", () => <PreviewGame fixture={makeVotingRoom()} panel="vote-chat" />],
+  ["voting-dead", "Səsvermə · ölü oyunçu", () => <PreviewGame fixture={makeVotingRoom("dead")} />],
+  ["voting-spectator", "Səsvermə · tamaşaçı", () => <PreviewGame fixture={makeVotingRoom("spectator")} />],
+  ["voting-expired", "Səsvermə · vaxt bitib", () => <PreviewGame fixture={makeVotingRoom("alive", false, true)} />],
+  ["vote-result", "Nəticə · asılan var", () => <PreviewGame fixture={makeVoteResultRoom()} />],
+  ["vote-result-hidden", "Nəticə · rol gizlidir", () => <PreviewGame fixture={makeVoteResultRoom("hidden")} />],
+  ["vote-result-tie", "Nəticə · bərabər səslər", () => <PreviewGame fixture={makeVoteResultRoom("tie")} />],
+  ["vote-result-none", "Nəticə · səs yoxdur", () => <PreviewGame fixture={makeVoteResultRoom("none")} />],
+  ["final", "Final · şəhər", () => <PreviewGame fixture={makeFinalRoom()} />],
+  ["final-mafia", "Final · mafiya", () => <PreviewGame fixture={makeFinalRoom("mafia")} />],
+  ["final-maniac", "Final · manyak", () => <PreviewGame fixture={makeFinalRoom("maniac")} />],
+  ["final-draw", "Final · heç-heçə", () => <PreviewGame fixture={makeFinalRoom("draw")} />],
+  ["final-guest", "Final · iştirakçı", () => <PreviewGame fixture={makeFinalRoom("town", "guest")} />],
+  ["final-spectator", "Final · tamaşaçı", () => <PreviewGame fixture={makeFinalRoom("town", "spectator")} />],
+  ["final-chat", "Final · chat", () => <PreviewGame fixture={makeFinalRoom()} panel="chat" />],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;
