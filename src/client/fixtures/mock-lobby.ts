@@ -2,20 +2,9 @@ import { MAX_PLAYERS, MIN_PLAYERS } from "@/shared/constants";
 import { MESSAGE_MAX_LENGTH } from "../../shared/api";
 import type { ChatMessage, RoomView } from "@/shared/types";
 import type { LobbyAction, LobbyActionResult } from "../lobby-actions";
-import { ROOM_CODE_ALPHABET } from "../room-code";
-import { readLocalRoom, saveLocalRoom } from "./local-room";
-import { DEMO_CODE, lobbyPlayer, makeLocalRoom } from "./rooms";
+import { lobbyPlayer } from "./rooms";
 
 type FixtureResult = LobbyActionResult & { room?: RoomView };
-
-export function createFixtureLobby(name: string) {
-  let code: string;
-  do {
-    code = Array.from({ length: 5 }, () => ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)]).join("");
-  } while (code === DEMO_CODE || readLocalRoom(code));
-
-  return saveLocalRoom(makeLocalRoom(code, name)) ? code : null;
-}
 
 export function joinFixtureLobby(room: RoomView, name: string, now = Date.now()): FixtureResult {
   if (room.game) return { error: "Bu nümunədə oyun artıq başlayıb." };

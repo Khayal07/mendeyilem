@@ -1,8 +1,7 @@
 import Link from "next/link";
 import HomePage from "../page";
 import RulesPage from "../qaydalar/page";
-import { CodeEntry, NameEntry } from "@/components/entry";
-import { PreviewLobby, PreviewName } from "@/components/room-client";
+import { PreviewCode, PreviewLobby, PreviewName } from "@/components/preview-lobby";
 import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
@@ -21,9 +20,9 @@ function game(options: Parameters<typeof makeGameRoom>[0], panel?: GamePanel) {
 const screens = [
   ["home", "Ana səhifə", () => <HomePage />],
   ["rules", "Qaydalar", () => <RulesPage />],
-  ["create", "Otaq yarat", () => <NameEntry />],
-  ["code", "Kodla qoşul", () => <CodeEntry />],
-  ["code-error", "Otaq tapılmadı", () => <CodeEntry initialError="Bu kodla açıq otaq tapılmadı." />],
+  ["create", "Otaq yarat", () => <PreviewName />],
+  ["code", "Kodla qoşul", () => <PreviewCode />],
+  ["code-error", "Otaq tapılmadı", () => <PreviewCode initialError="Bu kodla açıq otaq tapılmadı." />],
   ["name", "Adını yaz", () => <PreviewName code={DEMO_CODE} />],
   ["name-taken", "Ad tutulub", () => <PreviewName code={DEMO_CODE} occupied />],
   ["host", "Lobbi · Host", () => <PreviewLobby fixture={makeDemoRoom()} panel="players" />],

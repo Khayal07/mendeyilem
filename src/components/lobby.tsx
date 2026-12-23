@@ -33,13 +33,13 @@ export function Lobby({
   initialPanel?: LobbyPanel;
   startBlockedReason?: string;
   onAction: (action: LobbyAction) => LobbyActionResult | Promise<LobbyActionResult>;
-  onLeave: () => void;
+  onLeave: () => void | string | Promise<void | string>;
 }) {
   const [panel, setPanel] = useState(initialPanel);
   const [confirm, setConfirm] = useState<"leave" | PlayerView>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [pending, setPending] = useState<LobbyAction["kind"] | null>(null);
+  const [pending, setPending] = useState<LobbyAction["kind"] | "leave" | null>(null);
   const actionInFlight = useRef(false);
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -74,6 +74,24 @@ export function Lobby({
       return await onAction(action);
     } catch {
       return { error: "Əməliyyat alınmadı. Yenidən cəhd et." };
+    } finally {
+      actionInFlight.current = false;
+      setPending(null);
+    }
+  }
+
+  async function leaveRoom() {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
+    setPending("leave");
+    setError("");
+    setNotice("");
+    try {
+      const failure = await onLeave();
+      if (failure) setError(failure);
+      else open("players");
+    } catch {
+      setError("Otaqdan çıxmaq alınmadı. Yenidən cəhd et.");
     } finally {
       actionInFlight.current = false;
       setPending(null);
@@ -124,7 +142,7 @@ export function Lobby({
         {confirm ? (
           <div className={styles.narrow}>
             <p className={styles.muted}>{confirm === "leave" ? "Lobbidən ayrılacaqsan." : `${confirm.name} otaqdan çıxarılacaq.`}</p>
-            <Button tone="danger" disabled={pending !== null} onClick={() => confirm === "leave" ? onLeave() : void remove(confirm)}>{pending === "remove" ? "Çıxarılır…" : confirm === "leave" ? "Otaqdan çıx" : "Çıxar"}</Button>
+            <Button tone="danger" disabled={pending !== null} onClick={() => confirm === "leave" ? void leaveRoom() : void remove(confirm)}>{pending === "leave" ? "Çıxılır…" : pending === "remove" ? "Çıxarılır…" : confirm === "leave" ? "Otaqdan çıx" : "Çıxar"}</Button>
             <Button tone="secondary" disabled={pending !== null} onClick={() => open(view)}>Ləğv et</Button>
           </div>
         ) : root ? (
