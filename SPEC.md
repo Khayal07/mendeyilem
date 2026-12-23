@@ -190,6 +190,7 @@ Raund bir gecə və ondan sonrakı səsvermədir. Sakit raundların sayı səsve
 | Tamaşaçı | Ümumi | Yalnız oxuyur | Yalnız oxuyur | Yalnız oxuyur |
 
 - Cədvəl kimin hara **yaza** bildiyini göstərir. Ümumi chatı hamı həmişə oxuyur.
+- Lobbi və oyun chatı ayrıdır: oyunda yalnız bu oyunun, lobbidə yalnız lobbinin mesajları görünür.
 - Mafiya və ölülər chatını yalnız öz üzvləri görür. Ölən mafiya yeni mafiya mesajlarını görmür.
 - Mesaj maksimum 500 simvol, saniyədə 1 mesaj.
 
