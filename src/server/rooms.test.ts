@@ -59,6 +59,8 @@ const tryJoin = (code: string, name: unknown) => send(joinRoute.POST, "POST", co
 const join = async (code: string, name: string): Promise<Me> => {
   const { status, body } = await tryJoin(code, name);
   expect(status).toBe(200);
+  // PGlite-ın saatı millisaniyəlikdir: növbəti giriş eyni ana düşsə, sıra təsadüfi olar.
+  await new Promise((resolve) => setTimeout(resolve, 2));
   return body;
 };
 const getState = (me: Me, query = "") =>
