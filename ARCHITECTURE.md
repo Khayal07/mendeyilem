@@ -204,7 +204,7 @@ Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn 
 ### 5.2 Yenilənmə
 
 - Brauzer hər **2 saniyədə** `GET /state?after={son mesajın id-si}` çağırır. Cavab tam `RoomView`-dur, chatdan yalnız yeni mesajlar gəlir. İlk çağırışda son 100 mesaj.
-- `game.id` dəyişəndə (lobbi → oyun, oyun → lobbi) brauzer chatı təmizləyir və mesajları `after=0` ilə yenidən istəyir.
+- `game.id` dəyişəndə (lobbi → oyun, oyun → lobbi) və oyunçu özü öləndə brauzer chatı təmizləyir və mesajları `after=0` ilə yenidən istəyir.
 - İnterval hamı üçün və bütün mərhələlərdə eynidir, ona görə kimin nə etdiyini göstərmir.
 - Öz hərəkətindən sonra, vaxt bitəndə və ekrana qayıdanda dərhal soruşur.
 - Eyni anda yalnız bir `state` sorğusu gedir.
