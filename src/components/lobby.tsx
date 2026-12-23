@@ -32,12 +32,15 @@ export function Lobby({
   room: RoomView;
   initialPanel?: LobbyPanel;
   startBlockedReason?: string;
-  onAction: (action: LobbyAction) => LobbyActionResult;
+  onAction: (action: LobbyAction) => LobbyActionResult | Promise<LobbyActionResult>;
   onLeave: () => void;
 }) {
   const [panel, setPanel] = useState(initialPanel);
   const [confirm, setConfirm] = useState<"leave" | PlayerView>();
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<LobbyAction["kind"] | null>(null);
+  const actionInFlight = useRef(false);
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const afterNavigation = useRef(false);
@@ -58,17 +61,35 @@ export function Lobby({
     setPanel(next);
     setConfirm(undefined);
     setNotice("");
+    setError("");
   }
 
-  function remove(player: PlayerView) {
-    const result = onAction({ kind: "remove", playerId: player.id });
+  async function runAction(action: LobbyAction): Promise<LobbyActionResult> {
+    if (actionInFlight.current) return { error: "Əvvəlki əməliyyatın bitməsini gözlə." };
+    actionInFlight.current = true;
+    setPending(action.kind);
+    setError("");
+    setNotice("");
+    try {
+      return await onAction(action);
+    } catch {
+      return { error: "Əməliyyat alınmadı. Yenidən cəhd et." };
+    } finally {
+      actionInFlight.current = false;
+      setPending(null);
+    }
+  }
+
+  async function remove(player: PlayerView) {
+    const result = await runAction({ kind: "remove", playerId: player.id });
     if (!result.error) open("manage");
-    setNotice(result.error ?? result.notice ?? "");
+    setError(result.error ?? "");
+    setNotice(result.notice ?? "");
   }
 
-  function saveSettings(settings: RoomView["settings"]) {
-    const { error } = onAction({ kind: "settings", settings });
-    if (error) setNotice(error);
+  async function saveSettings(settings: RoomView["settings"]) {
+    const { error } = await runAction({ kind: "settings", settings });
+    if (error) setError(error);
     else open("players");
   }
 
@@ -78,7 +99,7 @@ export function Lobby({
   const canSend = room.game === null && room.canWriteTo.includes("all");
   const chat = <Chat meId={room.meId} messages={room.game === null ? room.messages.filter(({ channel }) => channel === "all") : []}
     readNotice="Bu söhbəti hamı oxuya bilər."
-    onSend={canSend ? (text) => onAction({ kind: "send", text }).error : undefined} />;
+    onSend={canSend ? async (text) => (await runAction({ kind: "send", text })).error : undefined} />;
 
   return (
     <section className={styles.lobby} aria-labelledby={titleId} data-panel={confirm ? "confirm" : view}
@@ -88,7 +109,7 @@ export function Lobby({
           <div className={styles.topline}>
             {root && !confirm && <p className={styles.meta}>{view === "chat" || short
               ? `${room.code}　 /　 ${online} onlayn` : `${online} nəfər onlayn`}</p>}
-            <Button tone="quiet" className={styles.headerButton}
+            <Button tone="quiet" className={styles.headerButton} disabled={pending !== null}
               onClick={() => !host && view === "players" && !confirm ? setConfirm("leave") : open(confirm ? view : root ? "menu" : "players")}>
               {root && !confirm ? !host && view === "players" ? "Çıx" : "Menyu" : "Geri"}
             </Button>
@@ -103,8 +124,8 @@ export function Lobby({
         {confirm ? (
           <div className={styles.narrow}>
             <p className={styles.muted}>{confirm === "leave" ? "Lobbidən ayrılacaqsan." : `${confirm.name} otaqdan çıxarılacaq.`}</p>
-            <Button tone="danger" onClick={() => confirm === "leave" ? onLeave() : remove(confirm)}>{confirm === "leave" ? "Otaqdan çıx" : "Çıxar"}</Button>
-            <Button tone="secondary" onClick={() => open(view)}>Ləğv et</Button>
+            <Button tone="danger" disabled={pending !== null} onClick={() => confirm === "leave" ? onLeave() : void remove(confirm)}>{pending === "remove" ? "Çıxarılır…" : confirm === "leave" ? "Otaqdan çıx" : "Çıxar"}</Button>
+            <Button tone="secondary" disabled={pending !== null} onClick={() => open(view)}>Ləğv et</Button>
           </div>
         ) : root ? (
           <>
@@ -133,21 +154,22 @@ export function Lobby({
                     <Button tone="secondary" onClick={() => open("manage")}>İdarə et</Button>
                   </div>
                   {short && <Button className={styles.shortInvite} tone="secondary" onClick={() => open("invite")}>Dəvət et</Button>}
-                  <Button disabled={Boolean(startBlockedReason)} onClick={() => {
-                    const result = onAction({ kind: "start" });
-                    setNotice(result.error ?? result.notice ?? "");
-                  }}>Başla</Button>
+                  <Button disabled={Boolean(startBlockedReason) || pending !== null} onClick={async () => {
+                    const result = await runAction({ kind: "start" });
+                    setError(result.error ?? "");
+                    setNotice(result.notice ?? "");
+                  }}>{pending === "start" ? "Gözlə…" : "Başla"}</Button>
                   {startBlockedReason && !short && <p className={styles.muted}>{startBlockedReason}</p>}
                 </>
               ) : <>
-                <p className={styles.muted}>Oyun aparıcının qərarı ilə başlayacaq.</p>
+                <p className={styles.muted}>Oyun hostun qərarı ilə başlayacaq.</p>
                 <Button tone="secondary" onClick={() => setConfirm("leave")}>Otaqdan çıx</Button>
               </>}
             </footer>}
           </>
         ) : (
           <div className={styles.narrow}>
-            {view === "settings" && <LobbySettings settings={room.settings} onSave={saveSettings} />}
+            {view === "settings" && <LobbySettings settings={room.settings} pending={pending === "settings"} onSave={saveSettings} />}
             {view === "invite" && <LobbyInvite code={room.code} />}
             {view === "manage" && <>
               <p className={styles.muted}>Oyun başlamazdan əvvəl istənilən digər iştirakçını otaqdan çıxara bilərsən.</p>
@@ -162,13 +184,14 @@ export function Lobby({
               ] as Array<[LobbyPanel, string, string]>).map(([key, text, action]) => (
                 <Button className={styles.menuRow} key={key} tone="secondary" onClick={() => open(key)}>{text}<span>{action}</span></Button>
               ))}
-              <ButtonLink className={styles.rulesLink} href="/qaydalar" tone="secondary">Qaydalar</ButtonLink>
+              <ButtonLink className={styles.menuRow} href="/qaydalar" tone="secondary">Qaydalar<span>Aç</span></ButtonLink>
               <Button className={styles.returnButton} tone="secondary" onClick={() => open("players")}>Lobbiyə qayıt</Button>
               <Button tone="danger" onClick={() => setConfirm("leave")}>Otaqdan çıx</Button>
             </>}
           </div>
         )}
         <p className={styles.notice} role="status">{notice}</p>
+        {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
     </section>
   );

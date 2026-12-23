@@ -1,0 +1,28 @@
+"use client";
+
+import type { Channel } from "@/shared/types";
+import type { ActiveRoom, NightCommand } from "@/client/game-view";
+import { usePhaseSeconds } from "../phase-timer";
+import { MorningView } from "./morning-view";
+import { NightView, type GameFeedback, type NightPanel } from "./night-view";
+import { RoleReveal } from "./role-reveal";
+
+export type GamePanel = NightPanel | "role" | "personal";
+
+export function GameScreen({ room, initialPanel, onAction, onSend }: {
+  room: ActiveRoom; initialPanel?: GamePanel;
+  onAction?: (command: NightCommand) => GameFeedback;
+  onSend?: (channel: Channel, text: string) => GameFeedback;
+}) {
+  const { id, phase, phaseId, phaseEndsAt } = room.game;
+  const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt);
+  const key = `${room.code}:${room.meId}:${id}:${phaseId}`;
+
+  switch (phase) {
+    case "role_reveal": return <RoleReveal key={key} room={room} seconds={seconds} initiallyOpen={initialPanel === "role"} />;
+    case "night": return <NightView key={key} room={room} seconds={seconds} onAction={onAction} onSend={onSend}
+      initialPanel={initialPanel === "chat" || initialPanel === "hidden" ? initialPanel : "choice"} />;
+    case "morning": return <MorningView key={key} room={room} seconds={seconds} initiallyPersonal={initialPanel === "personal"} />;
+    default: return null;
+  }
+}

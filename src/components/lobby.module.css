@@ -28,6 +28,7 @@
 .hostActions button { min-height: 45px; }
 .desktopChat { display: none; }
 .muted, .notice { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.error { color: var(--error); font-size: 14px; margin-top: 13px; }
 .shell > .notice:not(:empty) { margin-top: 13px; }
 .narrow { display: grid; gap: 13px; max-width: 720px; }
 .chatOnly { max-width: 760px; }
@@ -74,7 +75,6 @@
   .lobby[data-panel="manage"] .narrow { gap: 23px; }
   .lobby[data-panel="manage"] .narrow > button, .returnButton { margin-top: auto; min-height: 56px; }
   .lobby[data-panel="menu"] .narrow .eyebrow { margin: 10px 0 10px; }
-  .rulesLink { align-self: flex-start; padding-inline: 15px; min-height: 44px; }
   .lobby[data-panel="menu"] .narrow > button:last-child { min-height: 56px; margin-top: 6px; }
   .lobby[data-panel="invite"]::before {
     height: 414px;

@@ -57,7 +57,7 @@ export function applyFixtureLobbyAction(room: RoomView, action: LobbyAction, now
     return { room: { ...room, messages: [...room.messages, message].slice(-100), serverTime: message.createdAt } };
   }
 
-  if (!me?.isHost) return { error: "Bu əməliyyatı yalnız aparıcı edə bilər." };
+  if (!me?.isHost) return { error: "Bu əməliyyatı yalnız host edə bilər." };
   if (action.kind === "settings") return { room: { ...room, settings: action.settings } };
   if (action.kind === "remove") {
     const player = room.players.find(({ id }) => id === action.playerId && id !== me.id);

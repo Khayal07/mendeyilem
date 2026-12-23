@@ -1,0 +1,151 @@
+"use client";
+
+import { useRef, useState } from "react";
+import type { Channel, PlayerView } from "@/shared/types";
+import { isMafia, nightQuestion, nightSelection, nightTargets, type ActiveRoom, type NightCommand } from "@/client/game-view";
+import { Button } from "../ui";
+import { Chat } from "../chat";
+import { GameFrame } from "./game-frame";
+import styles from "./game.module.css";
+
+export type GameFeedback = string | undefined | Promise<string | undefined>;
+export type NightPanel = "choice" | "chat" | "hidden";
+
+function NightChat({ room, channel, setChannel, send, liveMafia, canReadDead }: {
+  room: ActiveRoom; channel: Channel; setChannel: (channel: Channel) => void;
+  send?: (channel: Channel, text: string) => GameFeedback;
+  liveMafia: boolean; canReadDead: boolean;
+}) {
+  const label = channel === "mafia" ? "Mafiya chatı" : channel === "dead" ? "Ölülərin chatı" : "Ümumi chat";
+  const write = send && room.canWriteTo.includes(channel);
+  const names = new Map(room.players.map((player) => [player.id, player.name]));
+
+  return (
+    <div className={styles.chatBody}>
+      {channel === "mafia" && liveMafia && (
+        <section className={styles.teamChoices} aria-label="Komanda seçimləri">
+          <h2 className={styles.eyebrow}>Komanda seçimləri</h2>
+          {room.game.mafiaVotes.length ? <ul>{room.game.mafiaVotes.map(({ voterId, targetId }) => (
+            <li key={voterId}><span>{voterId === room.meId ? "Sən" : names.get(voterId) ?? "Oyunçu"}</span>
+              <strong>{targetId === null ? "Heç kim" : names.get(targetId) ?? "Oyunçu"}</strong></li>
+          ))}</ul> : <p className={styles.muted}>Hələ seçim yoxdur.</p>}
+        </section>
+      )}
+      {(liveMafia || canReadDead) && (
+        <Button tone="secondary" onClick={() => setChannel(channel === "all" ? liveMafia ? "mafia" : "dead" : "all")}>
+          {channel !== "all" ? "Ümumi chatı oxu" : liveMafia ? "Komanda chatına qayıt" : "Ölülərin chatını aç"}
+        </Button>
+      )}
+      <Chat key={channel} title={label} meId={room.meId} messages={room.messages.filter((message) => message.channel === channel)}
+        readNotice={channel === "mafia" ? "Yalnız sağ qalan mafiya üzvləri görür." : undefined}
+        onSend={write ? (text) => send(channel, text) : undefined} />
+    </div>
+  );
+}
+
+function TargetRow({ player, selected, locked, disabled, onSelect }: {
+  player?: PlayerView; selected: boolean; locked: boolean; disabled: boolean; onSelect: () => void;
+}) {
+  const name = player?.name ?? "Heç kim";
+  return <li>
+    <button type="button" className={styles.target} aria-pressed={selected} disabled={disabled} onClick={onSelect}>
+      <span className={styles.initial} aria-hidden="true">{player ? Array.from(name)[0]?.toLocaleUpperCase("az") : "–"}</span>
+      <strong>{name}</strong>
+      <span className={styles.targetState}>{selected ? "Seçildi" : locked ? "–" : "Seç"}</span>
+    </button>
+  </li>;
+}
+
+export function NightView({ room, seconds, initialPanel = "choice", onAction, onSend }: {
+  room: ActiveRoom; seconds: number | null; initialPanel?: NightPanel;
+  onAction?: (action: NightCommand) => GameFeedback; onSend?: (channel: Channel, text: string) => GameFeedback;
+}) {
+  const me = room.players.find((player) => player.id === room.meId);
+  const alive = me?.status === "alive" && room.game.myRole !== null;
+  const liveMafia = alive && isMafia(room.game.myRole);
+  const canReadDead = me?.status === "dead" && room.canWriteTo.includes("dead");
+  const [panel, setPanel] = useState(initialPanel);
+  const [channel, setChannel] = useState<Channel>(liveMafia ? "mafia" : "all");
+  const [pending, setPending] = useState<NightCommand["kind"]>();
+  const [error, setError] = useState<string>();
+  const inFlight = useRef(false);
+  const action = alive ? nightSelection(room.game) : undefined;
+  const targets = action ? nightTargets(action, room.players) : [];
+  const locked = room.game.ready;
+  const disabled = !onAction || locked || seconds === 0 || Boolean(pending);
+  const selectedName = action?.chosen
+    ? action.chosenId === null ? "Heç kim" : targets.find((player) => player.id === action.chosenId)?.name
+    : undefined;
+  const visibleChannel = channel === "mafia" && !liveMafia || channel === "dead" && !canReadDead ? "all" : channel;
+
+  async function submit(command: NightCommand) {
+    if (!onAction || disabled || inFlight.current) return;
+    inFlight.current = true;
+    setPending(command.kind);
+    setError(undefined);
+    try {
+      setError(await onAction(command));
+    } catch {
+      setError("Seçim qeydə alınmadı. Yenidən cəhd et.");
+    } finally {
+      inFlight.current = false;
+      setPending(undefined);
+    }
+  }
+
+  if (panel === "hidden") {
+    return <GameFrame room={room} seconds={seconds} title="Gecə" variant="hidden">
+      <div className={styles.hiddenBody}>
+        <h1>Gecə</h1>
+        <h2>Ekran gizlədildi</h2>
+        <p className={styles.muted}>Geri qayıdanda seçimin saxlanacaq.</p>
+      </div>
+      <footer className={styles.footer}><Button onClick={() => setPanel("choice")}>Göstər</Button></footer>
+    </GameFrame>;
+  }
+
+  const chatting = panel === "chat";
+  return (
+    <GameFrame room={room} seconds={seconds} title={chatting ? "Chat" : "Gecə"} variant={!chatting && action ? "night" : "normal"}
+      actions={<>
+        <Button tone="secondary" onClick={() => {
+          if (!chatting) setChannel(liveMafia ? "mafia" : "all");
+          setPanel(chatting ? "choice" : "chat");
+        }}>{chatting ? "Geri" : "Chat"}</Button>
+        <Button tone="secondary" onClick={() => setPanel("hidden")}>Gizlət</Button>
+      </>}>
+      {chatting ? (
+        <NightChat room={room} channel={visibleChannel} setChannel={setChannel} send={onSend} liveMafia={liveMafia} canReadDead={canReadDead} />
+      ) : action ? (
+        <div className={styles.nightContent}>
+          <h2 className={styles.question}>{nightQuestion(action)}</h2>
+          <ul className={styles.targets} aria-label="Gecə seçimləri" tabIndex={0}>
+            {targets.map((player) => <TargetRow key={player.id} player={player} disabled={disabled} locked={locked}
+              selected={action.chosen && player.id === action.chosenId}
+              onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: player.id })} />)}
+            <TargetRow disabled={disabled} locked={locked} selected={action.chosen && action.chosenId === null}
+              onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: null })} />
+          </ul>
+          <footer className={styles.nightFooter}>
+            <p className={styles.selection} role="status">{selectedName ? `Seçimin • ${selectedName}` : "Seçim edilməyib"}</p>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            <Button className={styles.ready} disabled={disabled}
+              onClick={() => void submit({ phaseId: room.game.phaseId, kind: "ready", targetId: null })}>
+              {locked ? "Seçim kilidləndi" : pending ? "Gözlə…" : seconds === 0 ? "Vaxt bitdi" : "Hazıram"}
+            </Button>
+            <p className={styles.muted}>{locked ? "Digər oyunçular gözlənilir." : "Hazır olana qədər seçimi dəyişə bilərsən."}</p>
+          </footer>
+        </div>
+      ) : (
+        <div className={styles.watchBody}>
+          <p className={styles.eyebrow}>{alive ? "Gecə" : me?.status === "dead" ? "Ölü oyunçu" : "Oyunu izləyirsən"}</p>
+          <p className={styles.muted}>{alive ? "Hazırda seçim açıq deyil." : "Gecə bitəndə nəticəni görəcəksən. Hazırda seçim edə bilməzsən."}</p>
+          <div className={styles.infoCard}>
+            <h2>Ümumi chat</h2>
+            <p>Əvvəlki mesajları oxuya bilərsən. Gecə ümumi chata yazmaq olmur.</p>
+          </div>
+        </div>
+      )}
+    </GameFrame>
+  );
+}
