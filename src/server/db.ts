@@ -1,14 +1,16 @@
-import type { GameState } from "../engine/types";
+import type { Action, GameState } from "../engine/types";
 import type { Channel, RoomSettings } from "../shared/types";
 import type { RoomData } from "./buildRoomView";
 import { supabase } from "./supabase";
 
 // Bazaya bütün müraciətlər buradadır. SQL funksiyaları: supabase/migrations.
 
+type StoredGame = NonNullable<RoomData["game"]> & { version: number };
+
 export interface RoomSnapshot extends RoomData {
   playerId: string; // tokenin sahibi
   room: RoomData["room"] & { id: string; version: number };
-  game: (NonNullable<RoomData["game"]> & { version: number }) | null;
+  game: StoredGame | null;
 }
 
 type ReadResult = ({ status: "OK" } & RoomSnapshot) | { status: "NOT_FOUND" | "UNAUTHORIZED" };
@@ -44,6 +46,21 @@ export const leaveRoom = (
     p_game_version: game?.version ?? null, p_state: state,
   });
 
+export const startGame = ({ room }: RoomSnapshot, state: GameState, seconds: number | null) =>
+  rpc<boolean>("start_game", {
+    p_room: room.id, p_version: room.version, p_state: state, p_seconds: seconds,
+  });
+
+export const submitAction = (game: StoredGame, { playerId, kind, targetId }: Action) =>
+  rpc<boolean>("submit_action", {
+    p_game: game.id, p_phase: game.phaseId, p_player: playerId, p_kind: kind, p_target: targetId,
+  });
+
+export const commitGame = (game: StoredGame, state: GameState, seconds: number | null) =>
+  rpc<boolean>("commit_game", {
+    p_game: game.id, p_version: game.version, p_state: state, p_seconds: seconds,
+  });
+
 export const postMessage = (
   { room, game, playerId }: RoomSnapshot, channel: Channel, text: string,
 ) =>
@@ -51,9 +68,18 @@ export const postMessage = (
     p_room: room.id, p_game: game?.id ?? null, p_player: playerId, p_channel: channel, p_text: text,
   });
 
+// Bitmiş mərhələ üçün də işləyir.
+export async function hasReady(phaseId: string, playerId: string): Promise<boolean> {
+  const { data, error } = await supabase().from("actions").select("kind")
+    .eq("phase_id", phaseId).eq("player_id", playerId).eq("kind", "ready");
+  if (error) throw new Error(`actions: ${error.message}`);
+  return data.length > 0;
+}
+
 // false = otaq oxunandan sonra dəyişib.
 export async function updateRoom(
-  { room }: RoomSnapshot, changes: { settings: RoomSettings } | { host_id: string | null },
+  { room }: RoomSnapshot,
+  changes: { settings: RoomSettings } | { host_id: string | null } | { game_id: null },
 ): Promise<boolean> {
   const { data, error } = await supabase().from("rooms")
     .update({ ...changes, version: room.version + 1 })

@@ -1,14 +1,18 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import * as rooms from "../app/api/rooms/route";
+import * as actionRoute from "../app/api/rooms/[code]/action/route";
+import * as advanceRoute from "../app/api/rooms/[code]/advance/route";
 import * as joinRoute from "../app/api/rooms/[code]/join/route";
 import * as leaveRoute from "../app/api/rooms/[code]/leave/route";
 import * as messagesRoute from "../app/api/rooms/[code]/messages/route";
 import * as removeRoute from "../app/api/rooms/[code]/remove/route";
+import * as restartRoute from "../app/api/rooms/[code]/restart/route";
 import * as settingsRoute from "../app/api/rooms/[code]/settings/route";
+import * as startRoute from "../app/api/rooms/[code]/start/route";
 import * as stateRoute from "../app/api/rooms/[code]/state/route";
 import type { GameState } from "../engine/types";
-import type { ErrorResponse, JoinResponse } from "../shared/api";
+import type { ActionRequest, ErrorResponse, JoinResponse } from "../shared/api";
 import type { Phase, Role, RoomSettings, RoomView } from "../shared/types";
 import { createTestDb, supabaseFetch } from "./testDb";
 
@@ -83,6 +87,11 @@ export const say = (me: Me, text: unknown, channel: unknown = "all") =>
 export const leave = (me: Me) => send(leaveRoute.POST, "POST", me.code, { token: me.token });
 export const remove = (me: Me, playerId: unknown) =>
   send(removeRoute.POST, "POST", me.code, { token: me.token, body: { playerId } });
+export const start = (me: Me) => send(startRoute.POST, "POST", me.code, { token: me.token });
+export const restart = (me: Me) => send(restartRoute.POST, "POST", me.code, { token: me.token });
+export const advance = (me: Me) => send(advanceRoute.POST, "POST", me.code, { token: me.token });
+export const act = (me: Me, body: ActionRequest | Record<string, unknown>) =>
+  send(actionRoute.POST, "POST", me.code, { token: me.token, body });
 
 export const OK = { status: 200, body: { ok: true } };
 export const failure = (status: number, code: ErrorResponse["error"]["code"]) =>
@@ -120,4 +129,15 @@ export async function fiveInGame(phase: Phase) {
     [others[2], "citizen"], [others[3], "citizen"],
   ]);
   return { host, mafia: others[0], commissar: others[1], ali: others[2], nigar: others[3] };
+}
+
+// Mərhələnin vaxtı bitib.
+export const expire = async (code: string) => db.query(
+  "update public.games set phase_ends_at = now() - interval '1 second' where id = $1", [(await gameRow(code)).id]);
+export const phaseOf = async (code: string) => (await gameRow(code)).state.phase;
+
+export async function players(count: number): Promise<Me[]> {
+  const all = [await create("Host")];
+  for (let i = 2; i <= count; i++) all.push(await join(all[0].code, `Oyunçu ${i}`));
+  return all;
 }
