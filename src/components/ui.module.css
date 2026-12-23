@@ -51,17 +51,6 @@
   border-radius: 12px;
   background: var(--surface);
 }
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--raised);
-  font-size: 14px;
-  font-weight: 600;
-}
-.avatar[data-self="true"] { background: var(--accent); color: var(--on-accent); }
 .player strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
 .playerStatus { font-size: 12px; color: var(--muted); text-align: right; }
 .playerStatus[data-host="true"] { color: var(--accent); }

@@ -10,7 +10,7 @@ export const roleCards = {
   },
   mafia: {
     name: "Mafiya", side: "Mafiya tərəfi",
-    description: "Komandanla bir qurbana səs ver. Mafiya üzvləri bir-birinin seçimini Chat-da görə bilir.",
+    description: "Komandanla bir qurbana səs ver. Mafiya üzvləri bir-birinin seçimini görür.",
     note: "İlk gecə şübhələndiyin adamı seç. Komanda üzvünə qurban kimi səs verə bilməzsən.",
   },
   don: {

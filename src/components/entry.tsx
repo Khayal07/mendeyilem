@@ -71,7 +71,7 @@ export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
         <Field id={id} name="name" label="Adın" placeholder={roomCode ? "Aysel" : "Kamran"}
           autoComplete="nickname" maxLength={NAME_MAX_LENGTH} required readOnly={joining} error={error} defaultValue={initialName}
           hint="Hesab yaratmağa ehtiyac yoxdur." onChange={() => setError(undefined)} />
-        <Button type="submit" disabled={joining}>{joining ? roomCode ? "Qoşuluruq…" : "Otaq yaradılır…" : roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
+        <Button type="submit" disabled={joining}>{joining ? roomCode ? "Qoşuluruq…" : "Otaq yaradılır…" : roomCode ? "Otağa qoşul" : "Otağı yarat"}</Button>
       </form>
     </EntryFrame>
   );

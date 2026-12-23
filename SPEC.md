@@ -179,6 +179,7 @@ Raund bir gecə və ondan sonrakı səsvermədir. Sakit raundların sayı səsve
 ### Çıxanlar
 
 - Brauzer bağlansa və ya internet kəsilsə, yer itmir. Eyni brauzerdən girəndə oyunçu davam edir.
+- Oyun gedərkən hər ekranda menyu var: oyunçuların siyahısı, "Otaqdan çıx", hostda isə əlaqəsi kəsilən canlını çıxarmaq.
 - "Otaqdan çıx" basan və ya host tərəfindən çıxarılan canlı oyunçu ölü sayılır, həmin mərhələdəki seçimi ləğv olunur.
 - Hamı çıxsa, oyun dayanır. Kimsə qayıdanda qaldığı yerdən davam edir.
 
@@ -198,6 +199,7 @@ Raund bir gecə və ondan sonrakı səsvermədir. Sakit raundların sayı səsve
 - Mafiya və ölülər chatını yalnız öz üzvləri görür. Ölən mafiya yeni mafiya mesajlarını görmür.
 - Ölən oyunçu ölülər chatında özü ölməzdən əvvəl yazılanları da görür. Chat açılanda bu oyunun son 100 mesajı gəlir.
 - Mesaj maksimum 500 simvol, saniyədə 1 mesaj.
+- Hər oyunçunun öz rəngi var: chatda, siyahılarda və səslərdə eynidir. Rəng giriş sırasından gəlir, rolla əlaqəsi yoxdur.
 
 **Səs (3-cü mərhələ, yalnız onlayn rejimdə):**
 

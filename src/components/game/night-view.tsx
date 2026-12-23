@@ -67,6 +67,11 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
   const targets = action ? actionTargets(action, room.players) : [];
   const locked = room.game.ready;
   const disabled = !onAction || locked || seconds === 0 || Boolean(pending);
+  const teamNote = (targetId: string | null) => {
+    const names = room.game.mafiaVotes.filter((ballot) => ballot.voterId !== room.meId && ballot.targetId === targetId)
+      .map(({ voterId }) => room.players.find((player) => player.id === voterId)?.name ?? "Oyunçu");
+    return names.length ? `${names.join(", ")} seçib` : undefined;
+  };
   const choiceText = nightChoiceText(selections, room.players);
   const visibleChannel = channel === "mafia" && !liveMafia || channel === "dead" && !canReadDead ? "all" : channel;
   const choiceLabel = (targetId: string | null) => action?.chosen && action.chosenId === targetId ? "Seçildi" : locked ? "–" : "Seç";
@@ -119,10 +124,10 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
             <h2 className={styles.question}>{nightQuestion(action)}</h2>
           </div>
           <ul className={styles.targets} aria-label="Gecə seçimləri" tabIndex={0}>
-            {targets.map((player) => <ChoiceRow key={player.id} player={player} disabled={disabled} label={choiceLabel(player.id)}
+            {targets.map((player) => <ChoiceRow key={player.id} player={player} disabled={disabled} label={choiceLabel(player.id)} note={teamNote(player.id)}
               selected={action.chosen && player.id === action.chosenId}
               onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: player.id })} />)}
-            <ChoiceRow disabled={disabled} label={choiceLabel(null)} selected={action.chosen && action.chosenId === null}
+            <ChoiceRow disabled={disabled} label={choiceLabel(null)} note={teamNote(null)} selected={action.chosen && action.chosenId === null}
               onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: null })} />
           </ul>
           <footer className={styles.nightFooter}>

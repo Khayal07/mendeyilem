@@ -440,6 +440,6 @@ Hesab: 10 nəfər, 45 dəqiqə, hər 2 saniyədə sorğu = **13,500 sorğu**, ba
 
 ## 10. Yoxlanmalı risklər
 
-1. Telefonda ekran sönəndə oyunçu oflayn olur. Oyun ərzində ekranı açıq saxlamaq üçün Wake Lock API sınanmalıdır.
+1. Telefonda ekran sönəndə oyunçu oflayn olur. Otaqda ikən ekranı Wake Lock API açıq saxlayır (`src/client/use-wake-lock.ts`), hər telefonda işləməsi real oyunda yoxlanmalıdır.
 2. Sorğunun real ölçüsü və CPU vaxtı ilk oyundan sonra ölçülməlidir.
 3. iOS Safari-də səs ayrıca sınanmalıdır.

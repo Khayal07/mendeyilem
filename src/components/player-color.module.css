@@ -1,0 +1,14 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--player, transparent);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--player, inherit);
+  font-size: 14px;
+  font-weight: 600;
+}
+.avatar[data-filled="true"] { background: var(--player, var(--accent)); color: var(--on-accent); }
+.name { color: var(--player, inherit); }

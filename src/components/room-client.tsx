@@ -7,6 +7,7 @@ import { createPhaseAdvance } from "@/client/phase-advance";
 import { createRoomPolling, emptyRoomSnapshot } from "@/client/room-polling";
 import { forgetRoomToken, readRoomToken, saveRoomToken } from "@/client/room-token";
 import type { ActionRequest, MessageRequest } from "@/shared/api";
+import { useWakeLock } from "@/client/use-wake-lock";
 import { MIN_PLAYERS } from "@/shared/constants";
 import type { LobbyAction, LobbyActionResult } from "@/client/lobby-actions";
 import { EntryFrame, NameEntry } from "./entry";
@@ -75,6 +76,7 @@ function RoomSession({ code, token, onUnauthorized }: {
   const advancer = useRef<ReturnType<typeof createPhaseAdvance>>(null);
   const [snapshot, setSnapshot] = useState(emptyRoomSnapshot);
   const [advanceError, setAdvanceError] = useState<{ phaseId: string; message: string }>();
+  useWakeLock(snapshot.room !== null && !snapshot.paused);
 
   useEffect(() => {
     const sync = createRoomPolling({
@@ -194,7 +196,8 @@ function RoomSession({ code, token, onUnauthorized }: {
     {room?.game ? <GameScreen room={{ ...room, game: room.game }} observedAt={snapshot.receivedAt}
       onAction={(action: ActionRequest) => gameMutation(() => api.action(action))}
       onSend={(channel: MessageRequest["channel"], text: string) => gameMutation(() => api.message({ channel, text }))}
-      onReturnLobby={() => gameMutation(api.restart)} onLeave={leave} />
+      onReturnLobby={() => gameMutation(api.restart)} onLeave={leave}
+      onRemove={(playerId) => gameMutation(() => api.remove({ playerId }))} />
       : room ? <Lobby room={room} startBlockedReason={minPlayers} onAction={lobbyAction} onLeave={leave} />
       : !offline && !notice ? <p className={styles.notice} role="status">Otaq açılır…</p> : null}
   </>;

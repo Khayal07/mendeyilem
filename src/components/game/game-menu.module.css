@@ -1,0 +1,17 @@
+.menuButton { flex: none; width: 46px; min-width: 46px; min-height: 46px; padding: 0; }
+.menu {
+  width: min(100% - 32px, 460px);
+  max-height: calc(100dvh - 32px);
+  padding: 22px 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.menu[open] { display: grid; gap: 14px; }
+.menu::backdrop { background: #040a0cc7; }
+.menu h2 { font-size: 28px; }
+.players { display: grid; gap: 7px; max-height: 46dvh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.muted { color: var(--muted); font-size: 14px; }
+.error { color: var(--error); font-size: 14px; }

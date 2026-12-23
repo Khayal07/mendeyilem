@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ChatMessage } from "@/shared/types";
 import { MESSAGE_MAX_LENGTH } from "../shared/api";
+import { PlayerName } from "./player-color";
 import { Button } from "./ui";
 import styles from "./chat.module.css";
 
@@ -57,7 +58,7 @@ export function Chat({ title = "Ümumi chat", messages, meId, readNotice, onSend
         {messages.map((message) => (
           <article className={styles.message} key={message.id} data-self={message.playerId === meId}>
             <div>
-              <strong>{message.playerId === meId ? "Sən" : message.name}</strong>
+              <strong>{message.playerId === meId ? "Sən" : <PlayerName id={message.playerId}>{message.name}</PlayerName>}</strong>
               <time dateTime={message.createdAt}>{clock.format(new Date(message.createdAt))}</time>
             </div>
             <p>{message.text}</p>

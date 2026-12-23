@@ -12,16 +12,34 @@ import { DiscussionView } from "./discussion-view";
 import { VotingView, type VotePanel } from "./voting-view";
 import { VoteResultView } from "./vote-result-view";
 import { FinishedView } from "./finished-view";
+import { GameMenu, GameMenuProvider } from "./game-menu";
+import { PlayerColors } from "../player-color";
 
 export type GamePanel = NightPanel | VotePanel | "role" | "personal" | "players";
 
-export function GameScreen({ room, observedAt, initialPanel, onAction, onSend, onReturnLobby, onLeave }: {
+type GameScreenProps = {
   room: ActiveRoom; observedAt?: number; initialPanel?: GamePanel;
   onAction?: (command: NightCommand | VoteCommand) => GameFeedback;
   onSend?: (channel: Channel, text: string) => GameFeedback;
   onReturnLobby?: () => GameFeedback;
   onLeave?: () => GameFeedback;
-}) {
+  onRemove?: (playerId: string) => GameFeedback;
+};
+
+export function GameScreen(props: GameScreenProps) {
+  const { room, onLeave, onRemove } = props;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isPlaying = room.game.phase !== "finished"; // finalın öz çıxış düyməsi var
+
+  return <PlayerColors players={room.players}>
+    <GameMenuProvider value={isPlaying && onLeave ? () => setMenuOpen(true) : undefined}>
+      <PhaseView {...props} />
+    </GameMenuProvider>
+    {isPlaying && menuOpen && <GameMenu room={room} onClose={() => setMenuOpen(false)} onLeave={onLeave} onRemove={onRemove} />}
+  </PlayerColors>;
+}
+
+function PhaseView({ room, observedAt, initialPanel, onAction, onSend, onReturnLobby, onLeave }: GameScreenProps) {
   const { id, phase, phaseId, phaseEndsAt } = room.game;
   const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt, observedAt);
   const [draft, setDraft] = useState(""); // müzakirədən səsverməyə keçəndə yazılan mesaj qalır
