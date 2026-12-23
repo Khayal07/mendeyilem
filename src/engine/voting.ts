@@ -1,6 +1,15 @@
 import { isAllowed, leaders } from "./choices";
 import type { Action, GameState, StateEvent } from "./types";
 
+// Bütün canlılar səs verib. Çıxana verilən səs sayılmır, onun sahibi yenidən səs verməlidir.
+export function isVotingComplete(state: GameState, actions: Action[]): boolean {
+  if (state.phase !== "voting") return false;
+  const voted = new Set(
+    actions.filter((a) => a.kind === "vote" && isAllowed(state, a)).map((a) => a.playerId),
+  );
+  return state.players.every((p) => !p.alive || voted.has(p.id));
+}
+
 // Qalib və mərhələ burada dəyişmir.
 export function resolveVoting(state: GameState, actions: Action[]): GameState {
   const { round } = state;

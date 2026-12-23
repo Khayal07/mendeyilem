@@ -18,7 +18,7 @@ describe("yaratmaq və girmək", () => {
       settings: {
         mode: "online", revealRoleOnDeath: true, mafiaCount: "auto",
         roles: { doctor: true, don: true, mistress: true, maniac: true },
-        discussionSeconds: 180, voice: false,
+        votingSeconds: 120, voice: false,
       },
       players: [{ name: "Xəyal", isHost: true, online: true, status: "waiting" }],
     });
@@ -216,7 +216,7 @@ describe("ayarlar", () => {
   const settings: RoomSettings = {
     mode: "in_person", revealRoleOnDeath: false, mafiaCount: 2,
     roles: { doctor: false, don: true, mistress: false, maniac: true },
-    discussionSeconds: 300, voice: false,
+    votingSeconds: 180, voice: false,
   };
 
   test("host dəyişir, hamı görür, artıq sahə yazılmır", async () => {
@@ -238,10 +238,10 @@ describe("ayarlar", () => {
 
   test("səhv ayar", async () => {
     const host = await create();
-    const { discussionSeconds, ...missing } = settings;
+    const { votingSeconds, ...missing } = settings;
     for (const bad of [
       { ...settings, voice: true }, { ...settings, mafiaCount: 5 }, { ...settings, mafiaCount: 0 },
-      { ...settings, discussionSeconds: discussionSeconds + 1 }, { ...settings, mode: "x" },
+      { ...settings, votingSeconds: votingSeconds + 1 }, { ...settings, mode: "x" },
       { ...settings, roles: { doctor: true } }, missing, null, [],
     ]) expect(await setSettings(host, bad)).toEqual(failure(400, "BAD_SETTINGS"));
     expect((await view(host)).settings.mode).toBe("online");

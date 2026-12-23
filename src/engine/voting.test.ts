@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Action, GameState, StateEvent } from "./types";
-import { resolveVoting } from "./voting";
+import { isVotingComplete, resolveVoting } from "./voting";
 
 const IDS = ["ali", "nigar", "samir", "leyla", "elcin"];
 
@@ -28,6 +28,26 @@ function lynched(state: GameState, choices: Record<string, string | null>): stri
   const after = resolveVoting(state, votes(choices));
   return state.players.filter((p, i) => p.alive && !after.players[i].alive).map((p) => p.id);
 }
+
+describe("isVotingComplete", () => {
+  const everyone = { ali: "nigar", nigar: null, samir: "ali", leyla: null, elcin: "ali" };
+
+  test("bütün canlılar səs verəndə tamamdır, Heç kim də səsdir", () => {
+    expect(isVotingComplete(voting(), votes(everyone))).toBe(true);
+    const { elcin: _, ...missing } = everyone;
+    expect(isVotingComplete(voting(), votes(missing))).toBe(false);
+    expect(isVotingComplete(voting({}, ["elcin"]), votes(missing))).toBe(true);
+  });
+
+  test("çıxana verilən səsin sahibi gözlənilir", () => {
+    expect(isVotingComplete(voting({}, ["nigar"]), votes(everyone))).toBe(false);
+    expect(isVotingComplete(voting({}, ["nigar"]), votes({ ...everyone, ali: null }))).toBe(true);
+  });
+
+  test("başqa mərhələdə false", () => {
+    expect(isVotingComplete(voting({ phase: "discussion" }), votes(everyone))).toBe(false);
+  });
+});
 
 const NOBODY = { id: "2:nobody_lynched", round: 2, type: "nobody_lynched" };
 

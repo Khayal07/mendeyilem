@@ -1,6 +1,5 @@
 import { randomInt } from "node:crypto";
-import { isNightComplete } from "../engine/night";
-import { advancePhase, phaseSeconds } from "../engine/phases";
+import { advancePhase, isPhaseComplete, phaseSeconds } from "../engine/phases";
 import type { Rng } from "../engine/types";
 import * as db from "./db";
 import { randomPause } from "./member";
@@ -40,6 +39,6 @@ function isDue(
   actions: db.RoomSnapshot["actions"],
 ): boolean {
   if (state.phase === "finished") return false;
-  if (isNightComplete(state, actions)) return true;
+  if (isPhaseComplete(state, actions)) return true;
   return phaseEndsAt !== null && Date.parse(now) >= Date.parse(phaseEndsAt);
 }

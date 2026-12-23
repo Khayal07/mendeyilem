@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS: RoomSettings = {
   revealRoleOnDeath: true,
   mafiaCount: "auto",
   roles: { doctor: true, don: true, mistress: true, maniac: true },
-  discussionSeconds: 180,
+  votingSeconds: 120,
   voice: false, // 3-cü mərhələyə qədər
 };
 
@@ -108,7 +108,7 @@ async function takeOut(data: db.RoomSnapshot, playerId: string): Promise<boolean
   const hostId = chooseHost(data, data.players.filter((p) => p.id !== playerId));
   if (!await db.leaveRoom(data, playerId, hostId, state)) return false;
 
-  // Çıxan gecə "Hazıram" basmayan son adam ola bilər. Tokeni artıq yaramır, yenidən oxumaq da lazım
+  // Çıxan "Hazıram" basmayan və ya səs verməyən son adam ola bilər. Tokeni artıq yaramır, yenidən oxumaq da lazım
   // deyil: leave_room versiyanı yoxlayıb, yəni yeni vəziyyət məlumdur. Bu arada başqası yazıbsa,
   // keçidi o yoxlayır, ona görə bir cəhd bəsdir.
   if (game && state) {

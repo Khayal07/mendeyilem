@@ -11,7 +11,7 @@ function settings(overrides: Partial<RoomSettings> = {}): RoomSettings {
     revealRoleOnDeath: true,
     mafiaCount: "auto",
     roles: ALL_ROLES,
-    discussionSeconds: 180,
+    votingSeconds: 120,
     voice: false,
     ...overrides,
   };

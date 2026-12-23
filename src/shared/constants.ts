@@ -14,11 +14,11 @@ export const MAFIA_TABLE = [
 export const ROLE_MIN_PLAYERS = { doctor: 5, mistress: 7, maniac: 8 } as const;
 export const DON_MIN_MAFIA = 2;
 
-// discussion host ayarından gəlir, finished-in müddəti yoxdur.
+// voting host ayarından gəlir, finished-in müddəti yoxdur.
 export const PHASE_SECONDS = {
   role_reveal: 15,
   night: 45,
   morning: 10,
-  voting: 30,
+  discussion: 30,
   vote_result: 10,
-} as const satisfies Record<Exclude<Phase, "discussion" | "finished">, number>;
+} as const satisfies Record<Exclude<Phase, "voting" | "finished">, number>;

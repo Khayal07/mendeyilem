@@ -20,8 +20,8 @@ export const messageRequest = z.object({
 export const actionRequest = z.object({
   phaseId: z.uuid(),
   kind: z.enum([
-    "mafia_kill", "commissar_check", "doctor_save", "mistress_block", "maniac_kill",
-    "suspect", "ready", "vote",
+    "mafia_kill", "commissar_check", "commissar_kill", "doctor_save", "mistress_block",
+    "maniac_kill", "suspect", "ready", "vote",
   ]),
   targetId: z.uuid().nullable(),
 }) satisfies z.ZodType<ActionRequest>;
@@ -37,7 +37,7 @@ export const settingsRequest = z.object({
   roles: z.object({
     doctor: z.boolean(), don: z.boolean(), mistress: z.boolean(), maniac: z.boolean(),
   }),
-  discussionSeconds: z.literal([120, 180, 300]),
+  votingSeconds: z.literal([60, 120, 180]),
   voice: z.literal(false), // 3-cü mərhələyə qədər
 }) satisfies z.ZodType<SettingsRequest>;
 

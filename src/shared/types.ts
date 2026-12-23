@@ -10,7 +10,7 @@ export type Winner = "town" | "mafia" | "maniac" | "draw";
 export type Channel = "all" | "mafia" | "dead";
 
 export type ActionKind =
-  | "mafia_kill" | "commissar_check"
+  | "mafia_kill" | "commissar_check" | "commissar_kill"
   | "doctor_save" | "mistress_block" | "maniac_kill"
   | "suspect"   // oyuna təsir etməyən seçim
   | "ready"     // gecə seçimini bağlayır
@@ -21,7 +21,7 @@ export interface RoomSettings {
   revealRoleOnDeath: boolean;
   mafiaCount: "auto" | 1 | 2 | 3 | 4;
   roles: { doctor: boolean; don: boolean; mistress: boolean; maniac: boolean };
-  discussionSeconds: 120 | 180 | 300;
+  votingSeconds: 60 | 120 | 180;
   voice: boolean;        // 3-cü mərhələyə qədər həmişə false
 }
 
