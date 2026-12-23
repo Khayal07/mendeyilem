@@ -46,6 +46,13 @@ export function supabaseFetch(db: PGlite, before: (target: string) => Promise<vo
         const rows = await run(`select public.${target.slice(4)}(${args}) as result`, Object.values(body));
         return Response.json(rows[0].result);
       }
+      if (init?.method === "DELETE") {
+        const [name, value] = [...url.searchParams][0];
+        if (!value.startsWith("lt.")) throw new Error(`Gözlənilməyən şərt: ${name}=${value}`);
+        const rows = await run(`delete from public.${target} where ${name} < $1 returning 1`, [value.slice(3)]);
+        const isCounted = new Headers(init.headers).get("Prefer")?.includes("count=exact");
+        return new Response(null, { status: 204, headers: isCounted ? { "Content-Range": `*/${rows.length}` } : {} });
+      }
       const filters = [...url.searchParams].filter(([, value]) => value.startsWith("eq."));
       const sets = names.map((name, i) => `${name} = $${i + 1}`).join(", ");
       const where = filters.map(([name], i) => `${name} = $${names.length + i + 1}`).join(" and ");

@@ -88,3 +88,12 @@ export async function updateRoom(
   if (error) throw new Error(`rooms: ${error.message}`);
   return data.length === 1;
 }
+
+// Oyunçular, oyunlar, seçimlər və mesajlar cascade ilə silinir. Silinən otaqların sayını qaytarır.
+export async function deleteRoomsBefore(cutoff: Date): Promise<number> {
+  const { count, error } = await supabase().from("rooms")
+    .delete({ count: "exact" }).lt("last_active_at", cutoff.toISOString());
+  if (error) throw new Error(`rooms: ${error.message}`);
+  if (count === null) throw new Error("rooms: silinənlərin sayı gəlmədi");
+  return count;
+}

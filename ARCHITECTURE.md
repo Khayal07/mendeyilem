@@ -275,7 +275,7 @@ Mikrofon icazələrini dəyişmək əvəzinə hər səsli hissənin **öz otağ�
 
 ## 6. API
 
-Bütün yollar `/api/rooms` altındadır.
+Bütün yollar `/api/rooms` altındadır. Yeganə istisna `GET /api/cron/cleanup`-dır (§8).
 
 | Metod | Yol | İş | Kim |
 |---|---|---|---|
@@ -418,7 +418,7 @@ Hesab: 10 nəfər, 45 dəqiqə, hər 2 saniyədə sorğu = **13,500 sorğu**, ba
 - 20 nəfərlik oyun bunun iki qatını xərcləyir. Bir qrup üçün kifayətdir.
 - 8 kB təxmindir. İlk real oyundan sonra Vercel və Supabase panelində yoxlanır. Çox çıxsa, interval 3 saniyə edilir, bu bir sabitdir.
 - Supabase bir həftə az istifadə olunan pulsuz layihəni dayandıra bilər. Oyundan əvvəl sayta girib yoxlayın, dayanıbsa paneldən bərpa olunur.
-- Gündə bir dəfə Vercel Cron 24 saatdan köhnə otaqları silir. API belə otağı onsuz da bağlı sayır.
+- Gündə bir dəfə, Bakı vaxtı ilə səhər 6-da Vercel Cron (`vercel.json`) `GET /api/cron/cleanup` çağırır: 24 saatdan köhnə otaqlar silinir, bağlı sətirlər cascade ilə gedir. API belə otağı onsuz da bağlı sayır, ona görə hədd serverin saatı ilə hesablanır. Yol yalnız `CRON_SECRET` ilə açılır, o təyin olunmayıbsa, hamıya bağlıdır.
 
 ## 9. Qərarlar
 
