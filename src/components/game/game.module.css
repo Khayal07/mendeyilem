@@ -22,7 +22,7 @@
 .scene[data-variant="morning"]::before {
   height: min(570px, 73svh);
   background:
-    linear-gradient(180deg, #0813173d, transparent 35%, #081317b5 78%, var(--bg)),
+    linear-gradient(180deg, #081317de, #08131745 18%, transparent 35%, #081317b5 78%, var(--bg)),
     url("../../app/_assets/icherisheher-sabah.webp") center 49% / cover no-repeat;
 }
 .shell {
@@ -117,6 +117,8 @@
 }
 .target:focus-visible { outline-offset: -3px; }
 .target:disabled { cursor: default; }
+.target[aria-pressed="true"] { border-color: var(--accent); }
+.target[aria-pressed="true"] .targetState { color: var(--accent); }
 .target strong { overflow-wrap: anywhere; font-weight: 600; }
 .initial { display: grid; place-items: center; width: 34px; height: 34px; background: var(--raised); border-radius: 50%; font-size: 14px; font-weight: 600; }
 .targetState { color: var(--muted); font-size: 14px; font-weight: 600; }

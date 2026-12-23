@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { NAME_MAX_LENGTH } from "@/shared/api";
 import { Button, ButtonLink, Field } from "./ui";
 import { isRoomCode, normalizeCode } from "@/client/room-code";
 import { createFixtureLobby } from "@/client/fixtures/mock-lobby";
@@ -68,7 +69,7 @@ export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
         : "Otağı sən idarə edəcəksən. Dostların səni bu adla görəcək."}>
       <form className={styles.form} onSubmit={submit} aria-busy={joining}>
         <Field id={id} name="name" label="Adın" placeholder={roomCode ? "Aysel" : "Kamran"}
-          autoComplete="nickname" maxLength={20} required readOnly={joining} error={error} defaultValue={initialName}
+          autoComplete="nickname" maxLength={NAME_MAX_LENGTH} required readOnly={joining} error={error} defaultValue={initialName}
           hint="Hesab yaratmağa ehtiyac yoxdur." onChange={() => setError(undefined)} />
         <Button type="submit" disabled={joining}>{joining ? "Qoşuluruq…" : roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
       </form>

@@ -1,4 +1,5 @@
 import type { AvailableAction, Channel, ChatMessage, GameEvent, GameView, PlayerView, Role } from "@/shared/types";
+import { MESSAGE_MAX_LENGTH } from "../../shared/api";
 import { isMafia, nightSelection, type ActiveRoom, type NightCommand } from "../game-view";
 import { DEMO_CODE, defaultSettings } from "./rooms";
 
@@ -102,7 +103,7 @@ export function sendFixtureGameMessage(room: ActiveRoom, channel: Channel, text:
   if (!room.canWriteTo.includes(channel)) return { error: "Bu chata hazırda yaza bilməzsən." };
   const me = room.players.find((player) => player.id === room.meId);
   const trimmed = text.trim();
-  if (!me || !trimmed || trimmed.length > 500) return { error: "Mesaj 1–500 simvol olmalıdır." };
+  if (!me || !trimmed || trimmed.length > MESSAGE_MAX_LENGTH) return { error: `Mesaj 1–${MESSAGE_MAX_LENGTH} simvol olmalıdır.` };
   if (room.messages.some((entry) => {
     const age = now - Date.parse(entry.createdAt);
     return entry.playerId === me.id && age >= 0 && age < 1000;

@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/shared/constants";
+import { MESSAGE_MAX_LENGTH } from "../../shared/api";
 import type { ChatMessage, RoomView } from "@/shared/types";
 import type { LobbyAction, LobbyActionResult } from "../lobby-actions";
 import { ROOM_CODE_ALPHABET } from "../room-code";
@@ -42,7 +43,7 @@ export function applyFixtureLobbyAction(room: RoomView, action: LobbyAction, now
   if (action.kind === "send") {
     if (!me || !room.canWriteTo.includes("all")) return { error: "Bu chata hazırda yaza bilməzsən." };
     const text = action.text.trim();
-    if (!text || text.length > 500) return { error: "Mesaj 1–500 simvol olmalıdır." };
+    if (!text || text.length > MESSAGE_MAX_LENGTH) return { error: `Mesaj 1–${MESSAGE_MAX_LENGTH} simvol olmalıdır.` };
 
     const sentRecently = room.messages.some((message) => {
       const age = now - Date.parse(message.createdAt);

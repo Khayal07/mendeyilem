@@ -63,9 +63,10 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
   const me = room.players.find((player) => player.id === room.meId);
   const alive = me?.status === "alive" && room.game.myRole !== null;
   const liveMafia = alive && isMafia(room.game.myRole);
-  const canReadDead = me?.status === "dead" && room.canWriteTo.includes("dead");
+  const canReadDead = me?.status === "dead";
+  const defaultChannel: Channel = liveMafia ? "mafia" : canReadDead ? "dead" : "all";
   const [panel, setPanel] = useState(initialPanel);
-  const [channel, setChannel] = useState<Channel>(liveMafia ? "mafia" : "all");
+  const [channel, setChannel] = useState<Channel>(defaultChannel);
   const [pending, setPending] = useState<NightCommand["kind"]>();
   const [error, setError] = useState<string>();
   const inFlight = useRef(false);
@@ -109,7 +110,7 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
     <GameFrame room={room} seconds={seconds} title={chatting ? "Chat" : "Gecə"} variant={!chatting && action ? "night" : "normal"}
       actions={<>
         <Button tone="secondary" onClick={() => {
-          if (!chatting) setChannel(liveMafia ? "mafia" : "all");
+          if (!chatting) setChannel(defaultChannel);
           setPanel(chatting ? "choice" : "chat");
         }}>{chatting ? "Geri" : "Chat"}</Button>
         <Button tone="secondary" onClick={() => setPanel("hidden")}>Gizlət</Button>
