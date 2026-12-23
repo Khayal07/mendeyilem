@@ -18,33 +18,33 @@ const winnerLabel = {
 } satisfies Record<Winner, string>;
 
 export function FinishedView({ room, initiallyChat, onSend, onReturnLobby, onLeave }: {
-  room: ActiveRoom; initiallyChat?: boolean; onSend?: DaySend; onReturnLobby?: () => GameFeedback; onLeave?: () => void;
+  room: ActiveRoom; initiallyChat?: boolean; onSend?: DaySend; onReturnLobby?: () => GameFeedback; onLeave?: () => GameFeedback;
 }) {
   const [chatOpen, setChatOpen] = useState(Boolean(initiallyChat));
-  const [returning, setReturning] = useState(false);
+  const [pending, setPending] = useState<"return" | "leave">();
   const [error, setError] = useState<string>();
   const inFlight = useRef(false);
   const host = room.players.some((player) => player.id === room.meId && player.isHost);
   const { winner } = room.game;
 
-  async function returnToLobby() {
-    if (!host || !onReturnLobby || inFlight.current) return;
+  async function submit(kind: "return" | "leave", action?: () => GameFeedback) {
+    if (!action || inFlight.current) return;
     inFlight.current = true;
-    setReturning(true);
+    setPending(kind);
     setError(undefined);
     try {
-      setError(await onReturnLobby());
+      setError(await action());
     } catch {
-      setError("Lobbiyə qayıtmaq alınmadı. Yenidən cəhd et.");
+      setError(kind === "return" ? "Lobbiyə qayıtmaq alınmadı. Yenidən cəhd et." : "Otaqdan çıxmaq alınmadı. Yenidən cəhd et.");
     } finally {
       inFlight.current = false;
-      setReturning(false);
+      setPending(undefined);
     }
   }
 
   return (
     <GameFrame room={room} seconds={null} title={chatOpen ? "Chat" : "Final"}
-      actions={<Button tone="secondary" disabled={returning} onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? "Geri" : "Chat"}</Button>}>
+      actions={<Button tone="secondary" disabled={Boolean(pending)} onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? "Geri" : "Chat"}</Button>}>
       {chatOpen ? <DayChat room={room} onSend={onSend} /> : (
         <>
           <section className={day.finalRoles} aria-label="Oyunçuların rolları">
@@ -57,10 +57,12 @@ export function FinishedView({ room, initiallyChat, onSend, onReturnLobby, onLea
           </section>
           <footer className={styles.footer}>
             {error && <p className={day.dayError} role="alert">{error}</p>}
-            {host ? <Button disabled={returning || !onReturnLobby} onClick={() => void returnToLobby()}>
-              {returning ? "Lobbiyə qayıdırıq…" : "Lobbiyə qayıt"}
+            {host ? <Button disabled={Boolean(pending) || !onReturnLobby} onClick={() => void submit("return", onReturnLobby)}>
+              {pending === "return" ? "Lobbiyə qayıdırıq…" : "Lobbiyə qayıt"}
             </Button> : <p className={day.muted}>Yeni oyunu host başlada bilər.</p>}
-            {onLeave && <Button tone="secondary" disabled={returning} onClick={onLeave}>Otaqdan çıx</Button>}
+            {onLeave && <Button tone="secondary" disabled={Boolean(pending)} onClick={() => void submit("leave", onLeave)}>
+              {pending === "leave" ? "Otaqdan çıxırıq…" : "Otaqdan çıx"}
+            </Button>}
           </footer>
         </>
       )}

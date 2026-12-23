@@ -40,7 +40,3 @@ export function makeDemoRoom(viewer: "host" | "guest" | "visitor" | "short" = "h
   const players = sampleNames.slice(0, short ? 4 : 7).map((name, index) => lobbyPlayer(`demo-${index}`, name, index === 0));
   return room(DEMO_CODE, players, viewer === "visitor" ? "" : viewer === "guest" ? "demo-1" : "demo-0", short ? [] : samples, sampleTime);
 }
-
-export function makeLocalRoom(code: string, name: string): RoomView {
-  return room(code, [lobbyPlayer("local-host", name, true)], "local-host", [], new Date().toISOString());
-}

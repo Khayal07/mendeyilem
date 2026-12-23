@@ -8,7 +8,8 @@ import styles from "./lobby-settings.module.css";
 export function LobbySettings({ settings, pending = false, onSave }: {
   settings: RoomSettings; pending?: boolean; onSave: (settings: RoomSettings) => void;
 }) {
-  const [draft, setDraft] = useState(settings);
+  const [edited, setDraft] = useState<RoomSettings>();
+  const draft = edited ?? settings;
   const roleNames = { doctor: "Həkim", don: "Don", mistress: "Məşuqə", maniac: "Manyak" } as const;
 
   return (
