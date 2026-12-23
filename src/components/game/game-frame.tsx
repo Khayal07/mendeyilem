@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { ActiveRoom } from "@/client/game-view";
 import { PHASE_SECONDS } from "@/shared/constants";
 import { TimerValue } from "../phase-timer";
+import { GameMenuButton } from "./game-menu";
 import styles from "./game.module.css";
 
 export function GameFrame({ room, seconds, title, actions, variant = "normal", children }: {
@@ -23,6 +24,7 @@ export function GameFrame({ room, seconds, title, actions, variant = "normal", c
             <p className={styles.code}>{room.code}{(announcement || !mini && phase !== "night") && <span> / {roundLabel}</span>}</p>
             {actions && <div className={styles.headerActions}>{actions}</div>}
             {announcement && <TimerValue seconds={seconds} />}
+            <GameMenuButton />
           </div>
           {!mini && <>
             <div className={styles.phaseLine}>
