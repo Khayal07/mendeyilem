@@ -7,7 +7,7 @@ import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
 import { makeGameRoom } from "@/client/fixtures/game";
-import { makeDiscussionRoom, makeVotingRoom } from "@/client/fixtures/day";
+import { makeDiscussionRoom, makeVoteResultRoom, makeVotingRoom } from "@/client/fixtures/day";
 import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
@@ -64,6 +64,10 @@ const screens = [
   ["voting-dead", "Səsvermə · ölü oyunçu", () => <PreviewGame fixture={makeVotingRoom("dead")} />],
   ["voting-spectator", "Səsvermə · tamaşaçı", () => <PreviewGame fixture={makeVotingRoom("spectator")} />],
   ["voting-expired", "Səsvermə · vaxt bitib", () => <PreviewGame fixture={makeVotingRoom("alive", false, true)} />],
+  ["vote-result", "Nəticə · asılan var", () => <PreviewGame fixture={makeVoteResultRoom()} />],
+  ["vote-result-hidden", "Nəticə · rol gizlidir", () => <PreviewGame fixture={makeVoteResultRoom("hidden")} />],
+  ["vote-result-tie", "Nəticə · bərabər səslər", () => <PreviewGame fixture={makeVoteResultRoom("tie")} />],
+  ["vote-result-none", "Nəticə · səs yoxdur", () => <PreviewGame fixture={makeVoteResultRoom("none")} />],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;

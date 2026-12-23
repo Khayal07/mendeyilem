@@ -22,6 +22,9 @@
 .ballots tbody th { border-radius: 12px 0 0 12px; }
 .ballots td { border-radius: 0 12px 12px 0; text-align: right; }
 .ballots thead th:last-child { text-align: right; }
+.tallies { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tallies li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 15px; border-radius: 12px; background: var(--surface); }
+.tallies strong { font-size: 14px; color: var(--muted); }
 @media (min-width: 800px) {
   .discussion, .discussion[data-players="true"] { grid-template-columns: minmax(0, 1fr) minmax(240px, .52fr); gap: 20px; }
   .discussion .roster { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }

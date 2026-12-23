@@ -77,3 +77,26 @@ export function applyVoteFixture(room: ActiveRoom, command: VoteCommand) {
     actions: room.game.actions.map((entry) => entry.kind === "vote" ? { ...entry, chosen: true, chosenId: command.targetId } : entry),
   } } };
 }
+
+export function makeVoteResultRoom(outcome: "lynched" | "tie" | "none" | "hidden" = "lynched"): ActiveRoom {
+  const room = makeVotingRoom("alive", true);
+  const lynched = outcome === "lynched" || outcome === "hidden";
+  const tiedVotes: Ballot[] = room.game.votes.map((entry, index) => ({
+    ...entry, targetId: index < 3 ? "p1" : index < 6 ? "p3" : null,
+  }));
+
+  return {
+    ...room,
+    settings: { ...room.settings, revealRoleOnDeath: outcome !== "hidden" },
+    players: room.players.map((player) => lynched && player.id === "p3" ? {
+      ...player, status: "dead", role: outcome === "lynched" ? "mafia" : null,
+    } : player),
+    game: {
+      ...room.game, phase: "vote_result", phaseId: "preview-vote-result-1",
+      phaseEndsAt: new Date(Date.parse(room.serverTime) + 10_000).toISOString(), actions: [],
+      votes: outcome === "tie" ? tiedVotes : outcome === "none" ? [] : room.game.votes,
+      events: lynched ? [{ id: "result-1", round: room.game.round, type: "lynched", playerId: "p3", role: outcome === "lynched" ? "mafia" : null }]
+        : [{ id: "result-1", round: room.game.round, type: "nobody_lynched" }],
+    },
+  };
+}

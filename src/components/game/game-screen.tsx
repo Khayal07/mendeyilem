@@ -9,6 +9,7 @@ import { NightView, type GameFeedback, type NightPanel } from "./night-view";
 import { RoleReveal } from "./role-reveal";
 import { DiscussionView } from "./discussion-view";
 import { VotingView, type VotePanel } from "./voting-view";
+import { VoteResultView } from "./vote-result-view";
 
 export type GamePanel = NightPanel | VotePanel | "role" | "personal" | "players";
 
@@ -29,6 +30,7 @@ export function GameScreen({ room, initialPanel, onAction, onSend }: {
     case "discussion": return <DiscussionView key={key} room={room} seconds={seconds} initialPlayers={initialPanel === "players"} onSend={onSend} />;
     case "voting": return <VotingView key={key} room={room} seconds={seconds}
       initialPanel={initialPanel === "ballots" || initialPanel === "vote-chat" ? initialPanel : undefined} onVote={onAction} onSend={onSend} />;
+    case "vote_result": return <VoteResultView key={key} room={room} seconds={seconds} initiallyBallots={initialPanel === "ballots"} />;
     default: return null;
   }
 }

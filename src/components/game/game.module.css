@@ -19,7 +19,7 @@
     linear-gradient(180deg, #08131795, #08131772 53%, var(--bg)),
     url("../../app/_assets/icherisheher-sabah.webp") center 49% / cover no-repeat;
 }
-.scene[data-variant="morning"]::before {
+.scene:is([data-variant="morning"], [data-variant="announcement"])::before {
   height: min(570px, 73svh);
   background:
     linear-gradient(180deg, #081317de, #08131745 18%, transparent 35%, #081317b5 78%, var(--bg)),
@@ -151,7 +151,7 @@
 
 @media (min-width: 800px) {
   .scene::before { background-position: center, center 43%; height: 300px; }
-  .scene[data-variant="morning"]::before { height: min(570px, 73svh); }
+  .scene:is([data-variant="morning"], [data-variant="announcement"])::before { height: min(570px, 73svh); }
   .shell { width: min(100%, 780px); padding: 26px 34px 32px; }
   .scene:is([data-phase="discussion"], [data-phase="voting"], [data-phase="vote_result"], [data-phase="finished"]) .shell { width: min(100%, 1120px); }
   .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }

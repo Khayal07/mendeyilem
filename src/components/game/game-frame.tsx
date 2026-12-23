@@ -6,22 +6,23 @@ import styles from "./game.module.css";
 
 export function GameFrame({ room, seconds, title, actions, variant = "normal", children }: {
   room: ActiveRoom; seconds: number | null; title: string; actions?: ReactNode;
-  variant?: "normal" | "night" | "hidden" | "morning"; children: ReactNode;
+  variant?: "normal" | "night" | "hidden" | "morning" | "announcement"; children: ReactNode;
 }) {
   const { phase, round } = room.game;
   const roundLabel = round <= 2 ? `${round}-ci raund` : `Raund ${round}`;
   const duration = phase === "finished" ? undefined
     : phase === "discussion" ? room.settings.discussionSeconds : PHASE_SECONDS[phase];
-  const mini = variant === "hidden" || variant === "morning";
+  const announcement = variant === "morning" || variant === "announcement";
+  const mini = announcement || variant === "hidden";
 
   return (
     <section className={styles.scene} data-phase={phase} data-variant={variant}>
       <div className={styles.shell}>
         <header className={styles.header}>
           <div className={styles.top}>
-            <p className={styles.code}>{room.code}{(!mini && phase !== "night" || variant === "morning") && <span> / {roundLabel}</span>}</p>
+            <p className={styles.code}>{room.code}{(announcement || !mini && phase !== "night") && <span> / {roundLabel}</span>}</p>
             {actions && <div className={styles.headerActions}>{actions}</div>}
-            {variant === "morning" && <TimerValue seconds={seconds} />}
+            {announcement && <TimerValue seconds={seconds} />}
           </div>
           {!mini && <>
             <div className={styles.phaseLine}>
