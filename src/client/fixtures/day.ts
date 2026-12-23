@@ -1,4 +1,4 @@
-import type { Ballot, ChatMessage, PlayerView } from "@/shared/types";
+import type { Ballot, ChatMessage, PlayerView, Role, Winner } from "@/shared/types";
 import { votingAction, type VoteCommand } from "../day-view";
 import type { ActiveRoom } from "../game-view";
 import { makeGameRoom } from "./game";
@@ -97,6 +97,24 @@ export function makeVoteResultRoom(outcome: "lynched" | "tie" | "none" | "hidden
       votes: outcome === "tie" ? tiedVotes : outcome === "none" ? [] : room.game.votes,
       events: lynched ? [{ id: "result-1", round: room.game.round, type: "lynched", playerId: "p3", role: outcome === "lynched" ? "mafia" : null }]
         : [{ id: "result-1", round: room.game.round, type: "nobody_lynched" }],
+    },
+  };
+}
+
+export function makeFinalRoom(winner: Winner = "town", viewer: "host" | "guest" | "spectator" = "host"): ActiveRoom {
+  const room = makeVoteResultRoom();
+  const roles: Role[] = ["commissar", "doctor", "citizen", "mafia", "citizen", "mistress", "citizen"];
+  const players: PlayerView[] = room.players.map((player, index) => ({ ...player, role: roles[index] ?? null }));
+  if (viewer === "spectator") players.push({ id: "observer", name: "Əli", role: null, status: "waiting", online: true, isHost: false });
+  const meId = viewer === "host" ? room.meId : viewer === "guest" ? "p1" : "observer";
+  return {
+    ...room, players, meId, canWriteTo: ["all"],
+    messages: [...room.messages, {
+      id: 100, channel: "all", playerId: "p1", name: "Aysel", text: "Yaxşı oyun idi!", createdAt: room.serverTime,
+    }],
+    game: {
+      ...room.game, phase: "finished", phaseId: "preview-finished", phaseEndsAt: null,
+      myRole: players.find((player) => player.id === meId)?.role ?? null, winner,
     },
   };
 }

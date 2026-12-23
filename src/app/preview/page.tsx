@@ -7,7 +7,7 @@ import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
 import { makeGameRoom } from "@/client/fixtures/game";
-import { makeDiscussionRoom, makeVoteResultRoom, makeVotingRoom } from "@/client/fixtures/day";
+import { makeDiscussionRoom, makeFinalRoom, makeVoteResultRoom, makeVotingRoom } from "@/client/fixtures/day";
 import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
@@ -68,6 +68,13 @@ const screens = [
   ["vote-result-hidden", "Nəticə · rol gizlidir", () => <PreviewGame fixture={makeVoteResultRoom("hidden")} />],
   ["vote-result-tie", "Nəticə · bərabər səslər", () => <PreviewGame fixture={makeVoteResultRoom("tie")} />],
   ["vote-result-none", "Nəticə · səs yoxdur", () => <PreviewGame fixture={makeVoteResultRoom("none")} />],
+  ["final", "Final · şəhər", () => <PreviewGame fixture={makeFinalRoom()} />],
+  ["final-mafia", "Final · mafiya", () => <PreviewGame fixture={makeFinalRoom("mafia")} />],
+  ["final-maniac", "Final · manyak", () => <PreviewGame fixture={makeFinalRoom("maniac")} />],
+  ["final-draw", "Final · heç-heçə", () => <PreviewGame fixture={makeFinalRoom("draw")} />],
+  ["final-guest", "Final · iştirakçı", () => <PreviewGame fixture={makeFinalRoom("town", "guest")} />],
+  ["final-spectator", "Final · tamaşaçı", () => <PreviewGame fixture={makeFinalRoom("town", "spectator")} />],
+  ["final-chat", "Final · chat", () => <PreviewGame fixture={makeFinalRoom()} panel="chat" />],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;

@@ -9,7 +9,7 @@ export function GameFrame({ room, seconds, title, actions, variant = "normal", c
   variant?: "normal" | "night" | "hidden" | "morning" | "announcement"; children: ReactNode;
 }) {
   const { phase, round } = room.game;
-  const roundLabel = round <= 2 ? `${round}-ci raund` : `Raund ${round}`;
+  const roundLabel = phase === "finished" ? "OYUN BİTDİ" : round <= 2 ? `${round}-ci raund` : `Raund ${round}`;
   const duration = phase === "finished" ? undefined
     : phase === "discussion" ? room.settings.discussionSeconds : PHASE_SECONDS[phase];
   const announcement = variant === "morning" || variant === "announcement";

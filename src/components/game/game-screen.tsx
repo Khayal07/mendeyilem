@@ -10,13 +10,16 @@ import { RoleReveal } from "./role-reveal";
 import { DiscussionView } from "./discussion-view";
 import { VotingView, type VotePanel } from "./voting-view";
 import { VoteResultView } from "./vote-result-view";
+import { FinishedView } from "./finished-view";
 
 export type GamePanel = NightPanel | VotePanel | "role" | "personal" | "players";
 
-export function GameScreen({ room, initialPanel, onAction, onSend }: {
+export function GameScreen({ room, initialPanel, onAction, onSend, onReturnLobby, onLeave }: {
   room: ActiveRoom; initialPanel?: GamePanel;
   onAction?: (command: NightCommand | VoteCommand) => GameFeedback;
   onSend?: (channel: Channel, text: string) => GameFeedback;
+  onReturnLobby?: () => GameFeedback;
+  onLeave?: () => void;
 }) {
   const { id, phase, phaseId, phaseEndsAt } = room.game;
   const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt);
@@ -31,6 +34,8 @@ export function GameScreen({ room, initialPanel, onAction, onSend }: {
     case "voting": return <VotingView key={key} room={room} seconds={seconds}
       initialPanel={initialPanel === "ballots" || initialPanel === "vote-chat" ? initialPanel : undefined} onVote={onAction} onSend={onSend} />;
     case "vote_result": return <VoteResultView key={key} room={room} seconds={seconds} initiallyBallots={initialPanel === "ballots"} />;
+    case "finished": return <FinishedView key={key} room={room} initiallyChat={initialPanel === "chat"} onSend={onSend}
+      onReturnLobby={onReturnLobby} onLeave={onLeave} />;
     default: return null;
   }
 }

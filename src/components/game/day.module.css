@@ -25,10 +25,14 @@
 .tallies { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tallies li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 15px; border-radius: 12px; background: var(--surface); }
 .tallies strong { font-size: 14px; color: var(--muted); }
+.finalRoles { display: grid; gap: 14px; }
+.finalRoles h2 { font-size: clamp(29px, 8vw, 42px); }
+.finalRoles .rows { margin-top: 10px; }
 @media (min-width: 800px) {
   .discussion, .discussion[data-players="true"] { grid-template-columns: minmax(0, 1fr) minmax(240px, .52fr); gap: 20px; }
   .discussion .roster { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
   .discussion .roster, .discussion[data-players="true"] .roster { display: block; }
   .discussion[data-players="true"] .discussionChat { display: flex; }
   .choiceList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finalRoles .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
