@@ -9,9 +9,23 @@
 .rows { display: grid; align-content: start; gap: 7px; list-style: none; padding: 0; margin: 0; }
 .roster h2 { margin-bottom: 13px; font-size: 25px; }
 .muted { color: var(--muted); font-size: 14px; }
+.voting { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.voteScroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.choiceList { display: grid; align-content: start; gap: 7px; list-style: none; padding: 0; margin: 0; }
+.dayFooter { display: grid; gap: 13px; padding-top: 16px; text-align: center; }
+.dayFooter button { min-height: 56px; }
+.dayError { color: var(--error); font-size: 14px; }
+.ballots { width: 100%; border-collapse: separate; border-spacing: 0 8px; text-align: left; font-size: 15px; }
+.ballots th, .ballots td { width: 50%; padding: 12px 15px; overflow-wrap: anywhere; }
+.ballots thead th { color: var(--accent); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.ballots tbody :is(th, td) { background: var(--surface); }
+.ballots tbody th { border-radius: 12px 0 0 12px; }
+.ballots td { border-radius: 0 12px 12px 0; text-align: right; }
+.ballots thead th:last-child { text-align: right; }
 @media (min-width: 800px) {
   .discussion, .discussion[data-players="true"] { grid-template-columns: minmax(0, 1fr) minmax(240px, .52fr); gap: 20px; }
   .discussion .roster { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
   .discussion .roster, .discussion[data-players="true"] .roster { display: block; }
   .discussion[data-players="true"] .discussionChat { display: flex; }
+  .choiceList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

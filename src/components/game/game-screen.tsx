@@ -2,17 +2,19 @@
 
 import type { Channel } from "@/shared/types";
 import type { ActiveRoom, NightCommand } from "@/client/game-view";
+import type { VoteCommand } from "@/client/day-view";
 import { usePhaseSeconds } from "../phase-timer";
 import { MorningView } from "./morning-view";
 import { NightView, type GameFeedback, type NightPanel } from "./night-view";
 import { RoleReveal } from "./role-reveal";
 import { DiscussionView } from "./discussion-view";
+import { VotingView, type VotePanel } from "./voting-view";
 
-export type GamePanel = NightPanel | "role" | "personal" | "players";
+export type GamePanel = NightPanel | VotePanel | "role" | "personal" | "players";
 
 export function GameScreen({ room, initialPanel, onAction, onSend }: {
   room: ActiveRoom; initialPanel?: GamePanel;
-  onAction?: (command: NightCommand) => GameFeedback;
+  onAction?: (command: NightCommand | VoteCommand) => GameFeedback;
   onSend?: (channel: Channel, text: string) => GameFeedback;
 }) {
   const { id, phase, phaseId, phaseEndsAt } = room.game;
@@ -25,6 +27,8 @@ export function GameScreen({ room, initialPanel, onAction, onSend }: {
       initialPanel={initialPanel === "chat" || initialPanel === "hidden" ? initialPanel : "choice"} />;
     case "morning": return <MorningView key={key} room={room} seconds={seconds} initiallyPersonal={initialPanel === "personal"} />;
     case "discussion": return <DiscussionView key={key} room={room} seconds={seconds} initialPlayers={initialPanel === "players"} onSend={onSend} />;
+    case "voting": return <VotingView key={key} room={room} seconds={seconds}
+      initialPanel={initialPanel === "ballots" || initialPanel === "vote-chat" ? initialPanel : undefined} onVote={onAction} onSend={onSend} />;
     default: return null;
   }
 }

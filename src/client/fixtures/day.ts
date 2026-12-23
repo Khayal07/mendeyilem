@@ -1,4 +1,5 @@
-import type { ChatMessage, PlayerView } from "@/shared/types";
+import type { Ballot, ChatMessage, PlayerView } from "@/shared/types";
+import { votingAction, type VoteCommand } from "../day-view";
 import type { ActiveRoom } from "../game-view";
 import { makeGameRoom } from "./game";
 
@@ -35,4 +36,44 @@ export function makeDiscussionRoom(viewer: DayViewer = "alive"): ActiveRoom {
       phaseEndsAt: new Date(Date.parse(ts) + 134_000).toISOString(), events: [],
     },
   };
+}
+
+const sampleBallots: Ballot[] = [
+  { voterId: "p1", targetId: "p3" },
+  { voterId: "p2", targetId: null },
+  { voterId: "p3", targetId: "p2" },
+  { voterId: "p4", targetId: "p3" },
+  { voterId: "p5", targetId: "p3" },
+  { voterId: "p6", targetId: "p4" },
+];
+
+export function makeVotingRoom(viewer: DayViewer = "alive", selected = false, expired = false): ActiveRoom {
+  const room = makeDiscussionRoom(viewer);
+  const chosen = viewer === "alive" && selected;
+  const votes = sampleBallots.filter((ballot) => viewer !== "dead" || ballot.voterId !== "p6");
+  return {
+    ...room,
+    game: {
+      ...room.game, phase: "voting", phaseId: "preview-voting-1",
+      phaseEndsAt: new Date(Date.parse(room.serverTime) + (expired ? 0 : 30_000)).toISOString(),
+      actions: viewer === "alive" ? [{
+        kind: "vote", targetIds: ["p1", "p2", "p3", "p4", "p5", "p6"], chosen, chosenId: chosen ? "p3" : null,
+      }] : [],
+      votes: chosen ? [{ voterId: room.meId, targetId: "p3" }, ...votes] : votes,
+    },
+  };
+}
+
+export function applyVoteFixture(room: ActiveRoom, command: VoteCommand) {
+  const action = votingAction(room);
+  if (!action || command.phaseId !== room.game.phaseId) return { error: "Səsvermə artıq açıq deyil." };
+  if (command.targetId !== null && !action.targetIds.includes(command.targetId)) return { error: "Bu hədəfə səs verə bilməzsən." };
+
+  const ballot = { voterId: room.meId, targetId: command.targetId };
+  const votes = room.game.votes.some(({ voterId }) => voterId === room.meId)
+    ? room.game.votes.map((entry) => entry.voterId === room.meId ? ballot : entry) : [...room.game.votes, ballot];
+  return { room: { ...room, game: {
+    ...room.game, votes,
+    actions: room.game.actions.map((entry) => entry.kind === "vote" ? { ...entry, chosen: true, chosenId: command.targetId } : entry),
+  } } };
 }

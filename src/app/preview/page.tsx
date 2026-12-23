@@ -7,7 +7,7 @@ import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
 import { makeGameRoom } from "@/client/fixtures/game";
-import { makeDiscussionRoom } from "@/client/fixtures/day";
+import { makeDiscussionRoom, makeVotingRoom } from "@/client/fixtures/day";
 import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
@@ -57,6 +57,13 @@ const screens = [
   ["discussion-players", "Müzakirə · oyunçular", () => <PreviewGame fixture={makeDiscussionRoom()} panel="players" />],
   ["discussion-dead", "Müzakirə · ölü oyunçu", () => <PreviewGame fixture={makeDiscussionRoom("dead")} />],
   ["discussion-spectator", "Müzakirə · tamaşaçı", () => <PreviewGame fixture={makeDiscussionRoom("spectator")} />],
+  ["voting", "Səsvermə · açıq", () => <PreviewGame fixture={makeVotingRoom()} />],
+  ["voting-selected", "Səsvermə · səs verildi", () => <PreviewGame fixture={makeVotingRoom("alive", true)} />],
+  ["voting-ballots", "Səsvermə · açıq səslər", () => <PreviewGame fixture={makeVotingRoom("alive", true)} panel="ballots" />],
+  ["voting-chat", "Səsvermə · chat", () => <PreviewGame fixture={makeVotingRoom()} panel="vote-chat" />],
+  ["voting-dead", "Səsvermə · ölü oyunçu", () => <PreviewGame fixture={makeVotingRoom("dead")} />],
+  ["voting-spectator", "Səsvermə · tamaşaçı", () => <PreviewGame fixture={makeVotingRoom("spectator")} />],
+  ["voting-expired", "Səsvermə · vaxt bitib", () => <PreviewGame fixture={makeVotingRoom("alive", false, true)} />],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;

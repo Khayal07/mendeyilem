@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Channel, PlayerView } from "@/shared/types";
-import { isMafia, nightQuestion, nightSelection, nightTargets, type ActiveRoom, type NightCommand } from "@/client/game-view";
+import type { Channel } from "@/shared/types";
+import { actionTargets, isMafia, nightQuestion, nightSelection, type ActiveRoom, type NightCommand } from "@/client/game-view";
 import { Button } from "../ui";
 import { Chat } from "../chat";
+import { ChoiceRow } from "./choice-row";
 import { GameFrame } from "./game-frame";
 import styles from "./game.module.css";
 
@@ -43,19 +44,6 @@ function NightChat({ room, channel, setChannel, send, liveMafia, canReadDead }: 
   );
 }
 
-function TargetRow({ player, selected, locked, disabled, onSelect }: {
-  player?: PlayerView; selected: boolean; locked: boolean; disabled: boolean; onSelect: () => void;
-}) {
-  const name = player?.name ?? "Heç kim";
-  return <li>
-    <button type="button" className={styles.target} aria-pressed={selected} disabled={disabled} onClick={onSelect}>
-      <span className={styles.initial} aria-hidden="true">{player ? Array.from(name)[0]?.toLocaleUpperCase("az") : "–"}</span>
-      <strong>{name}</strong>
-      <span className={styles.targetState}>{selected ? "Seçildi" : locked ? "–" : "Seç"}</span>
-    </button>
-  </li>;
-}
-
 export function NightView({ room, seconds, initialPanel = "choice", onAction, onSend }: {
   room: ActiveRoom; seconds: number | null; initialPanel?: NightPanel;
   onAction?: (action: NightCommand) => GameFeedback; onSend?: (channel: Channel, text: string) => GameFeedback;
@@ -71,13 +59,14 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
   const [error, setError] = useState<string>();
   const inFlight = useRef(false);
   const action = alive ? nightSelection(room.game) : undefined;
-  const targets = action ? nightTargets(action, room.players) : [];
+  const targets = action ? actionTargets(action, room.players) : [];
   const locked = room.game.ready;
   const disabled = !onAction || locked || seconds === 0 || Boolean(pending);
   const selectedName = action?.chosen
     ? action.chosenId === null ? "Heç kim" : targets.find((player) => player.id === action.chosenId)?.name
     : undefined;
   const visibleChannel = channel === "mafia" && !liveMafia || channel === "dead" && !canReadDead ? "all" : channel;
+  const choiceLabel = (targetId: string | null) => action?.chosen && action.chosenId === targetId ? "Seçildi" : locked ? "–" : "Seç";
 
   async function submit(command: NightCommand) {
     if (!onAction || disabled || inFlight.current) return;
@@ -121,10 +110,10 @@ export function NightView({ room, seconds, initialPanel = "choice", onAction, on
         <div className={styles.nightContent}>
           <h2 className={styles.question}>{nightQuestion(action)}</h2>
           <ul className={styles.targets} aria-label="Gecə seçimləri" tabIndex={0}>
-            {targets.map((player) => <TargetRow key={player.id} player={player} disabled={disabled} locked={locked}
+            {targets.map((player) => <ChoiceRow key={player.id} player={player} disabled={disabled} label={choiceLabel(player.id)}
               selected={action.chosen && player.id === action.chosenId}
               onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: player.id })} />)}
-            <TargetRow disabled={disabled} locked={locked} selected={action.chosen && action.chosenId === null}
+            <ChoiceRow disabled={disabled} label={choiceLabel(null)} selected={action.chosen && action.chosenId === null}
               onSelect={() => void submit({ phaseId: room.game.phaseId, kind: action.kind, targetId: null })} />
           </ul>
           <footer className={styles.nightFooter}>
