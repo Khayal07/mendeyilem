@@ -1,0 +1,50 @@
+.chat { min-width: 0; display: grid; gap: 12px; }
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 225px;
+  max-height: min(50dvh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 1px;
+}
+.message { min-width: 0; width: fit-content; max-width: 89%; padding: 10px 14px; border-radius: 14px; background: var(--surface); }
+.message[data-self="true"] { align-self: flex-end; background: var(--accent); color: var(--on-accent); }
+.message > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; }
+.message strong { min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--accent); }
+.message[data-self="true"] strong { color: inherit; }
+.message time { font: 12px var(--mono); color: var(--muted); }
+.message[data-self="true"] time { color: inherit; }
+.message p { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+.composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
+.composer input {
+  min-width: 0;
+  width: 100%;
+  padding: 12px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 12px;
+  font: inherit;
+}
+.composer input::placeholder { color: var(--muted); }
+.composer button { padding-inline: 13px; font-size: 14px; }
+
+.heading { display: none; }
+.muted, .error { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.error { color: var(--error); }
+@media (max-width: 799px) {
+  .chat { flex: 1; grid-template-rows: minmax(320px, 1fr) auto auto; }
+  .messages { gap: 20px; min-height: 316px; padding-top: 16px; }
+  .message { width: 82%; min-height: 88px; padding: 13px 14px; align-content: center; }
+  .message > div { justify-content: space-between; }
+  .composer input, .composer button { min-height: 56px; }
+  .composer button { min-width: 108px; }
+  .chat > .muted { text-align: center; }
+}
+@media (min-width: 800px) {
+  .chat { height: 100%; grid-template-rows: auto minmax(260px, 1fr) auto auto; padding: 18px; border-radius: 16px; border: 1px solid #34484c; background: #101e23; }
+  .heading { display: block; font-size: 26px; }
+  .messages { border-top: 1px solid #34484c; }
+}

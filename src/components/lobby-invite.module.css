@@ -1,0 +1,25 @@
+.invite, .inviteActions { display: grid; gap: 11px; min-width: 0; }
+.muted, .notice { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.shareLink {
+  min-width: 0;
+  width: 100%;
+  padding: 12px 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 12px;
+  font: inherit;
+}
+.invite { gap: 20px; }
+.codeTiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.codeTiles span { display: grid; place-items: center; min-height: 68px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--accent); font: 700 clamp(21px, 8vw, 46px)/1 var(--mono); }
+@media (max-width: 799px) {
+  .codeTiles span { min-height: 76px; }
+  .invite { gap: 31px; }
+  .invite .muted { font-size: 16px; }
+  .inviteActions { margin-top: 29px; gap: 13px; }
+  .inviteActions button { min-height: 56px; }
+}
+
+
+@media (min-width: 800px) { .inviteActions { grid-template-columns: repeat(2, 1fr); } }

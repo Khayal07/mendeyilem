@@ -70,9 +70,10 @@
   align-items: center;
   justify-content: center;
   padding: 8px 13px;
-  min-width: 82px;
+  min-width: 92px;
+  min-height: 46px;
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--bg);
   color: var(--accent);
   font: 700 21px/1.15 var(--mono);
   font-variant-numeric: tabular-nums;

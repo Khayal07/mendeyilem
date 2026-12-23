@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import type { ChatMessage, PlayerView, RoomSettings, RoomView } from "@/shared/types";
-import { MAX_PLAYERS, MIN_PLAYERS } from "@/shared/constants";
-import { Button, ButtonLink, PlayerRow } from "./ui";
+import { useEffect, useId, useRef, useState } from "react";
+import type { PlayerView, RoomView } from "@/shared/types";
+import { MIN_PLAYERS } from "@/shared/constants";
+import type { LobbyAction, LobbyActionResult } from "@/client/lobby-actions";
+import { Chat } from "./chat";
+import { LobbyInvite } from "./lobby-invite";
+import { LobbyPlayers } from "./lobby-players";
+import { LobbySettings } from "./lobby-settings";
+import { Button, ButtonLink } from "./ui";
 import styles from "./lobby.module.css";
 
 export type LobbyPanel = "players" | "settings" | "chat" | "invite" | "manage" | "menu";
@@ -12,177 +17,24 @@ const panels: Record<LobbyPanel, string> = {
   players: "Lobbi", settings: "Ayarlar", chat: "Lobbi", invite: "Otaq kodu", manage: "Oyunçular", menu: "Menyu",
 };
 
-const clock = new Intl.DateTimeFormat("az", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Baku" });
-
-function Chat({ room, onSend }: { room: RoomView; onSend: (text: string) => string | undefined }) {
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string>();
-  const end = useRef<HTMLDivElement>(null);
-  const messages = room.messages.filter((message) => message.channel === "all");
-  const writable = room.canWriteTo.includes("all");
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    const failure = onSend(draft);
-    setError(failure);
-    if (!failure) setDraft("");
-  }
-
-  useEffect(() => {
-    if (end.current) end.current.scrollTop = end.current.scrollHeight;
-  }, [room.messages]);
-
-  return (
-    <section className={styles.chat} aria-label="Ümumi chat">
-      <h2 className={styles.desktopHeading}>Ümumi chat</h2>
-      <div className={styles.messages} ref={end} role="log" aria-label="Mesajlar">
-        {!messages.length && <p className={styles.muted}>Hələ mesaj yoxdur.</p>}
-        {messages.map((message) => (
-          <article className={styles.message} key={message.id} data-self={message.playerId === room.meId}>
-            <div><strong>{message.playerId === room.meId ? "Sən" : message.name}</strong>
-              <time dateTime={message.createdAt}>{clock.format(new Date(message.createdAt))}</time>
-            </div>
-            <p>{message.text}</p>
-          </article>
-        ))}
-      </div>
-      {writable ? (
-        <>
-          <form className={styles.composer} onSubmit={submit}>
-            <input aria-label="Mesaj yaz" placeholder="Mesaj yaz…" value={draft} maxLength={500} required
-              onChange={(event) => { setDraft(event.target.value); setError(undefined); }} />
-            <Button type="submit" disabled={!draft.trim()}>Göndər</Button>
-          </form>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          <p className={styles.muted}>Bu söhbəti hamı oxuya bilər.</p>
-        </>
-      ) : <p className={styles.muted}>Bu chata hazırda yaza bilməzsən.</p>}
-    </section>
-  );
-}
-
-function RoomOptions({ settings, onSave }: { settings: RoomSettings; onSave: (settings: RoomSettings) => void }) {
-  const [draft, setDraft] = useState(settings);
-  const roleNames = { doctor: "Həkim", don: "Don", mistress: "Məşuqə", maniac: "Manyak" } as const;
-
-  return (
-    <form className={styles.options} onSubmit={(event) => { event.preventDefault(); onSave(draft); }}>
-      <fieldset className={styles.settingGroup}>
-        <legend>Oyun rejimi</legend>
-        <div className={styles.segment}>
-          {([["online", "Onlayn"], ["in_person", "Eyni otaqda"]] as const).map(([mode, title]) => (
-            <label key={mode}>
-              <input type="radio" name="mode" value={mode} checked={draft.mode === mode}
-                onChange={() => setDraft({ ...draft, mode })} />
-              <span>{title}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className={styles.settingGroup}>
-        <label className={styles.option}>
-          <span>Ölənin rolu açılsın</span>
-          <select value={draft.revealRoleOnDeath ? "yes" : "no"}
-            onChange={(event) => setDraft({ ...draft, revealRoleOnDeath: event.target.value === "yes" })}>
-            <option value="yes">Hə</option><option value="no">Yox</option>
-          </select>
-        </label>
-        <label className={styles.option}>
-          <span>Mafiya sayı</span>
-          <select value={draft.mafiaCount} onChange={(event) => {
-            const value = event.target.value;
-            setDraft({ ...draft, mafiaCount: value === "auto" ? value : Number(value) as 1 | 2 | 3 | 4 });
-          }}>
-            <option value="auto">Avtomatik</option>
-            {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
-          </select>
-        </label>
-        {draft.mafiaCount !== "auto" && <p className={styles.muted}>Mafiya sayı onlayn oyunçuların üçdə birindən az olmalıdır.</p>}
-        <label className={styles.option}>
-          <span>Müzakirə vaxtı</span>
-          <select value={draft.discussionSeconds} onChange={(event) => setDraft({
-            ...draft, discussionSeconds: Number(event.target.value) as 120 | 180 | 300,
-          })}>
-            {[120, 180, 300].map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} dəqiqə</option>)}
-          </select>
-        </label>
-      </div>
-      <fieldset className={styles.settingGroup}>
-        <legend>Xüsusi rollar</legend>
-        <div className={styles.roles}>
-          {(Object.keys(roleNames) as Array<keyof typeof roleNames>).map((role) => (
-            <label className={styles.role} key={role}>
-              <input type="checkbox" checked={draft.roles[role]} onChange={(event) => setDraft({
-                ...draft, roles: { ...draft.roles, [role]: event.target.checked },
-              })} /> {roleNames[role]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p className={styles.muted}>Oyun başlayanda ayarlar kilidlənir.</p>
-      <Button type="submit">Yadda saxla</Button>
-    </form>
-  );
-}
-
-function Invite({ code }: { code: string }) {
-  const [notice, setNotice] = useState("");
-  const [showLink, setShowLink] = useState(false);
-  const url = () => new URL(`/r/${code}`, window.location.origin).href;
-
-  async function share() {
-    try {
-      if (navigator.share) await navigator.share({ title: "Mən Deyiləm", url: url() });
-      else {
-        await navigator.clipboard.writeText(url());
-        setNotice("Dəvət linki kopyalandı.");
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      setShowLink(true);
-      setNotice("Dəvət linkini aşağıdan kopyala.");
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setNotice("Otaq kodu kopyalandı.");
-    } catch {
-      setNotice(`Otaq kodu: ${code}`);
-    }
-  }
-
-  return (
-    <div className={styles.invite}>
-      <div className={styles.codeTiles} aria-label={code}>
-        {Array.from(code).map((character, index) => <span key={index} aria-hidden="true">{character}</span>)}
-      </div>
-      <p className={styles.muted}>Bu kodu və ya dəvət linkini oynayacağın dostlara göndər.</p>
-      <div className={styles.inviteActions}>
-        <Button onClick={share}>Linki paylaş</Button>
-        <Button tone="secondary" onClick={copy}>Kodu kopyala</Button>
-      </div>
-      {showLink && <input className={styles.shareLink} aria-label="Dəvət linki" readOnly
-        value={url()} onFocus={(event) => event.currentTarget.select()} />}
-      <p className={styles.notice} role="status">{notice}</p>
-    </div>
-  );
-}
-
-function Toolbar({ room, panel, open }: { room: RoomView; panel: "players" | "chat"; open: (panel: LobbyPanel) => void }) {
+function Toolbar({ panel, open }: { panel: "players" | "chat"; open: (panel: LobbyPanel) => void }) {
   return (
     <nav className={styles.tabs} aria-label="Lobbi bölmələri">
-      <Button tone={panel === "players" ? "primary" : "secondary"} aria-current={panel === "players" ? "page" : undefined} onClick={() => open("players")}>Oyunçular ({room.players.length})</Button>
-      <Button tone={panel === "chat" ? "primary" : "secondary"} aria-current={panel === "chat" ? "page" : undefined} onClick={() => open("chat")}>Ümumi chat</Button>
+      <Button tone="secondary" aria-current={panel === "players" ? "page" : undefined} onClick={() => open("players")}>Oyunçular</Button>
+      <Button tone="secondary" aria-current={panel === "chat" ? "page" : undefined} onClick={() => open("chat")}>Ümumi chat</Button>
     </nav>
   );
 }
 
 export function Lobby({
-  room, initialPanel = "players", onChange, onLeave,
-}: { room: RoomView; initialPanel?: LobbyPanel; onChange: (room: RoomView) => void; onLeave: () => void }) {
+  room, initialPanel = "players", startBlockedReason, onAction, onLeave,
+}: {
+  room: RoomView;
+  initialPanel?: LobbyPanel;
+  startBlockedReason?: string;
+  onAction: (action: LobbyAction) => LobbyActionResult;
+  onLeave: () => void;
+}) {
   const [panel, setPanel] = useState(initialPanel);
   const [confirm, setConfirm] = useState<"leave" | PlayerView>();
   const [notice, setNotice] = useState("");
@@ -193,7 +45,6 @@ export function Lobby({
   const host = Boolean(me?.isHost && room.game === null);
   const online = room.players.filter((player) => player.online).length;
   const view = !host && (panel === "settings" || panel === "manage") ? "players" : panel;
-  const canStart = online >= MIN_PLAYERS && (room.settings.mafiaCount === "auto" || room.settings.mafiaCount * 3 < online);
 
   useEffect(() => {
     if (afterNavigation.current) {
@@ -209,46 +60,41 @@ export function Lobby({
     setNotice("");
   }
 
-  function send(text: string) {
-    if (!room.canWriteTo.includes("all") || !me) return "Bu chata hazırda yaza bilməzsən.";
-    const trimmed = text.trim();
-    if (!trimmed || trimmed.length > 500) return "Mesaj 1–500 simvol olmalıdır.";
-    const now = Date.now();
-    const sentRecently = room.messages.some((message) => {
-      const age = now - Date.parse(message.createdAt);
-      return message.playerId === me.id && age >= 0 && age < 1000;
-    });
-    if (sentRecently) {
-      return "Bir saniyə gözlə və yenidən göndər.";
-    }
-    const message: ChatMessage = {
-      id: Math.max(0, ...room.messages.map((message) => message.id)) + 1,
-      channel: "all", playerId: me.id, name: me.name, text: trimmed, createdAt: new Date(now).toISOString(),
-    };
-    onChange({ ...room, messages: [...room.messages, message].slice(-100), serverTime: message.createdAt });
+  function remove(player: PlayerView) {
+    const result = onAction({ kind: "remove", playerId: player.id });
+    if (!result.error) open("manage");
+    setNotice(result.error ?? result.notice ?? "");
   }
 
-  function remove(player: PlayerView) {
-    if (!host || player.id === room.meId) return;
-    onChange({ ...room, players: room.players.filter(({ id }) => id !== player.id) });
-    open("manage");
-    setNotice(`${player.name} otaqdan çıxarıldı.`);
+  function saveSettings(settings: RoomView["settings"]) {
+    const { error } = onAction({ kind: "settings", settings });
+    if (error) setNotice(error);
+    else open("players");
   }
 
   const root = view === "players" || view === "chat";
+  const short = view === "players" && host && online < MIN_PLAYERS;
   const title = confirm === "leave" ? "Otaqdan çıxırsan?" : confirm ? `${confirm.name} otaqdan çıxarılsın?` : panels[view];
-  const chat = <Chat room={room} onSend={send} />;
-  const rows = <ul className={styles.players}>{room.players.map((player) => <PlayerRow key={player.id} player={player} meId={room.meId} />)}</ul>;
+  const canSend = room.game === null && room.canWriteTo.includes("all");
+  const chat = <Chat meId={room.meId} messages={room.game === null ? room.messages.filter(({ channel }) => channel === "all") : []}
+    readNotice="Bu söhbəti hamı oxuya bilər."
+    onSend={canSend ? (text) => onAction({ kind: "send", text }).error : undefined} />;
 
   return (
-    <section className={styles.lobby} aria-labelledby={titleId}>
+    <section className={styles.lobby} aria-labelledby={titleId} data-panel={confirm ? "confirm" : view}
+      data-short={short} data-host={host}>
       <div className={styles.shell}>
         <header className={styles.header}>
           <div className={styles.topline}>
-            <p className={styles.meta}>{root ? `${online} nəfər onlayn` : `Otaq / ${room.code}`}</p>
-            <Button tone="quiet" onClick={() => open(confirm ? view : root ? "menu" : "players")}>{root && !confirm ? "Menyu" : "Geri"}</Button>
+            {root && !confirm && <p className={styles.meta}>{view === "chat" || short
+              ? `${room.code}　 /　 ${online} onlayn` : `${online} nəfər onlayn`}</p>}
+            <Button tone="quiet" className={styles.headerButton}
+              onClick={() => !host && view === "players" && !confirm ? setConfirm("leave") : open(confirm ? view : root ? "menu" : "players")}>
+              {root && !confirm ? !host && view === "players" ? "Çıx" : "Menyu" : "Geri"}
+            </Button>
           </div>
           <div className={styles.titleRow}>
+            {view === "invite" && <p className={styles.eyebrow}>Dostlarını çağır</p>}
             <h1 id={titleId} ref={heading} tabIndex={-1}>{title}</h1>
             {root && !confirm && <code>{room.code}</code>}
           </div>
@@ -263,15 +109,19 @@ export function Lobby({
         ) : root ? (
           <>
             <div className={styles.subbar}>
-              <Toolbar room={room} panel={view} open={open} />
-              <Button className={styles.inviteButton} tone="secondary" onClick={() => open("invite")}>Dəvət et</Button>
+              <Toolbar panel={view} open={open} />
+              {view === "players" && <div className={styles.inviteBar}>
+                <code>{room.code}</code>
+                <Button className={styles.inviteButton} tone="secondary" onClick={() => open("invite")}>Dəvət et</Button>
+              </div>}
             </div>
+            {short && <div className={styles.shortNotice}>
+              <strong>{online === MIN_PLAYERS - 1 ? "Bir nəfər çatmır" : "Oyunçu sayı azdır"}</strong>
+              <p>{startBlockedReason}</p>
+            </div>}
             {view === "chat" ? <div className={styles.chatOnly}>{chat}</div> : (
               <div className={styles.lobbyGrid}>
-                <section className={styles.roster} aria-label="Oyunçular">
-                  <div className={styles.desktopHeading}><h2>Oyunçular</h2><span>{room.players.length} / {MAX_PLAYERS}</span></div>
-                  {rows}
-                </section>
+                <LobbyPlayers players={room.players} meId={room.meId} />
                 <div className={styles.desktopChat}>{chat}</div>
               </div>
             )}
@@ -282,10 +132,12 @@ export function Lobby({
                     <Button tone="secondary" onClick={() => open("settings")}>Ayarlar</Button>
                     <Button tone="secondary" onClick={() => open("manage")}>İdarə et</Button>
                   </div>
-                  <Button disabled={!canStart} onClick={() => setNotice("Oyun başlamağa hazırdır. Bu önizləmə lobbiyə qədər davam edir.")}>Başla</Button>
-                  {!canStart && <p className={styles.muted}>{online < MIN_PLAYERS
-                    ? "Başlamaq üçün ən azı 5 nəfər onlayn olmalıdır. 7 və daha çox tövsiyə edilir."
-                    : "Mafiya sayı onlayn oyunçuların üçdə birindən az olmalıdır."}</p>}
+                  {short && <Button className={styles.shortInvite} tone="secondary" onClick={() => open("invite")}>Dəvət et</Button>}
+                  <Button disabled={Boolean(startBlockedReason)} onClick={() => {
+                    const result = onAction({ kind: "start" });
+                    setNotice(result.error ?? result.notice ?? "");
+                  }}>Başla</Button>
+                  {startBlockedReason && !short && <p className={styles.muted}>{startBlockedReason}</p>}
                 </>
               ) : <>
                 <p className={styles.muted}>Oyun aparıcının qərarı ilə başlayacaq.</p>
@@ -295,24 +147,23 @@ export function Lobby({
           </>
         ) : (
           <div className={styles.narrow}>
-            {view === "settings" && <RoomOptions settings={room.settings} onSave={(settings) => { onChange({ ...room, settings }); open("players"); }} />}
-            {view === "invite" && <Invite code={room.code} />}
+            {view === "settings" && <LobbySettings settings={room.settings} onSave={saveSettings} />}
+            {view === "invite" && <LobbyInvite code={room.code} />}
             {view === "manage" && <>
               <p className={styles.muted}>Oyun başlamazdan əvvəl istənilən digər iştirakçını otaqdan çıxara bilərsən.</p>
-              <ul className={styles.players}>
-                {room.players.filter((player) => player.id !== room.meId).map((player) => (
-                  <PlayerRow key={player.id} player={player} meId={room.meId}
-                    action={<Button tone="danger" aria-label={`${player.name} adlı oyunçunu çıxar`} onClick={() => setConfirm(player)}>Çıxar</Button>} />
-                ))}
-              </ul>
+              <LobbyPlayers players={room.players} meId={room.meId} onSelect={setConfirm} />
               <Button tone="secondary" onClick={() => open("players")}>Lobbiyə qayıt</Button>
             </>}
             {view === "menu" && <>
+              <p className={styles.eyebrow}>Otaq　/　{room.code}</p>
               {([
-                ["players", "Lobbiyə qayıt"], ["invite", "Dəvət et"], ["chat", "Ümumi chat"],
-                ...(host ? [["settings", "Ayarlar"], ["manage", "Oyunçuları idarə et"]] : []),
-              ] as Array<[LobbyPanel, string]>).map(([key, text]) => <Button key={key} tone="secondary" onClick={() => open(key)}>{text}</Button>)}
-              <ButtonLink href="/qaydalar" tone="secondary">Qaydalar</ButtonLink>
+                ...(host ? [["settings", "Oyun ayarları", "Aç"], ["manage", "Oyunçular", "İdarə et"]] : []),
+                ["invite", "Dəvət", "Paylaş"], ["chat", "Ümumi chat", "Aç"],
+              ] as Array<[LobbyPanel, string, string]>).map(([key, text, action]) => (
+                <Button className={styles.menuRow} key={key} tone="secondary" onClick={() => open(key)}>{text}<span>{action}</span></Button>
+              ))}
+              <ButtonLink className={styles.rulesLink} href="/qaydalar" tone="secondary">Qaydalar</ButtonLink>
+              <Button className={styles.returnButton} tone="secondary" onClick={() => open("players")}>Lobbiyə qayıt</Button>
               <Button tone="danger" onClick={() => setConfirm("leave")}>Otaqdan çıx</Button>
             </>}
           </div>

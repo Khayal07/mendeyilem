@@ -3,20 +3,21 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ButtonLink, Field } from "./ui";
-import { isRoomCode, newRoomCode, normalizeCode, saveLocalRoom } from "@/client/fixtures/local-room";
-import { DEMO_CODE, makeLocalRoom } from "@/client/fixtures/rooms";
+import { isRoomCode, normalizeCode } from "@/client/room-code";
+import { createFixtureLobby } from "@/client/fixtures/mock-lobby";
+import { DEMO_CODE } from "@/client/fixtures/rooms";
 import styles from "./entry.module.css";
 
-export function EntryFrame({ title, description, back = "/", children }: {
-  title: string; description?: string; back?: string; children: ReactNode;
+export function EntryFrame({ title, description, back = "/", variant = "form", children }: {
+  title: string; description?: string; back?: string; variant?: "form" | "rules"; children: ReactNode;
 }) {
   return (
-    <div className={styles.scene}>
+    <div className={styles.scene} data-variant={variant}>
       <div className={styles.wrap}>
-        <div className={styles.top}><ButtonLink href={back} tone="quiet">Geri</ButtonLink></div>
+        <div className={styles.top}><ButtonLink href={back} tone="quiet" className={styles.back}>Geri</ButtonLink></div>
         <div className={styles.sheet}>
           <div className={styles.intro}>
-            <p className={styles.eyebrow}>Mən Deyiləm</p>
+            {variant === "form" && <p className={styles.eyebrow}>Mən Deyiləm</p>}
             <h1>{title}</h1>
             {description && <p className={styles.copy}>{description}</p>}
           </div>
@@ -27,8 +28,8 @@ export function EntryFrame({ title, description, back = "/", children }: {
   );
 }
 
-export function NameEntry({ roomCode, initialError, onJoin }: {
-  roomCode?: string; initialError?: string; onJoin?: (name: string) => string | undefined;
+export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
+  roomCode?: string; initialError?: string; initialName?: string; onJoin?: (name: string) => string | undefined;
 }) {
   const router = useRouter();
   const id = useId();
@@ -39,8 +40,8 @@ export function NameEntry({ roomCode, initialError, onJoin }: {
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim().replace(/\s+/g, " ").normalize("NFC");
     if (!name) return setError("Adını yaz.");
     if (onJoin) return setError(onJoin(name));
-    const code = newRoomCode(DEMO_CODE);
-    if (!saveLocalRoom(makeLocalRoom(code, name))) return setError("Otağı saxlamaq üçün brauzerin lokal yaddaşını aktiv et.");
+    const code = createFixtureLobby(name);
+    if (!code) return setError("Otağı saxlamaq üçün brauzerin lokal yaddaşını aktiv et.");
     router.push(`/r/${code}`);
   }
 
@@ -50,9 +51,9 @@ export function NameEntry({ roomCode, initialError, onJoin }: {
         : "Otağı sən idarə edəcəksən. Dostların səni bu adla görəcək."}>
       <form className={styles.form} onSubmit={submit}>
         <Field id={id} name="name" label="Adın" placeholder={roomCode ? "Aysel" : "Kamran"}
-          autoComplete="nickname" maxLength={32} required error={error}
+          autoComplete="nickname" maxLength={32} required error={error} defaultValue={initialName}
           hint="Hesab yaratmağa ehtiyac yoxdur." onChange={() => setError(undefined)} />
-        <Button type="submit">{roomCode ? "Otağa qoşul" : "Otağı yarat"}</Button>
+        <Button type="submit">{roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
       </form>
     </EntryFrame>
   );

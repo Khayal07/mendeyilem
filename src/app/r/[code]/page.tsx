@@ -1,6 +1,6 @@
 import { CodeEntry } from "@/components/entry";
 import { RoomClient } from "@/components/room-client";
-import { isRoomCode, normalizeCode } from "@/client/fixtures/local-room";
+import { isRoomCode, normalizeCode } from "@/client/room-code";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 
 export default async function RoomPage({ params }: { params: Promise<{ code: string }> }) {

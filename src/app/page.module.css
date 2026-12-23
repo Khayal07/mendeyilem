@@ -21,9 +21,9 @@
 .bar a { min-width: 104px; min-height: 48px; }
 .content { display: grid; align-content: start; margin-top: max(190px, min(35.1vh, 296px)); }
 .kicker { color: var(--accent); font-size: 13px; letter-spacing: .18em; font-weight: 600; text-transform: uppercase; }
-.content h1 { margin-top: 8px; font-size: clamp(54px, 16vw, 69px); letter-spacing: -.055em; line-height: 1.07; }
+.content h1 { margin-top: 9px; font-size: clamp(54px, 16.4vw, 69px); letter-spacing: -.055em; line-height: 1.1; }
 .content h1 span { display: block; }
-.content .lead { margin-top: 19px; color: var(--muted); font-size: 17px; }
+.content .lead { margin-top: 23px; color: var(--muted); font-size: 17px; }
 .actions { display: grid; gap: 12px; margin-top: 40px; }
 .actions a { min-height: 60px; font-size: 18px; }
 .content .foot { margin-top: 22px; color: var(--muted); text-align: center; font-size: 14px; }

@@ -12,7 +12,7 @@ const rules = [
 export default function RulesPage() {
   return (
     <main>
-      <EntryFrame title="Necə oynanılır?">
+      <EntryFrame title="Necə oynanılır?" variant="rules">
         <ol className={styles.rules}>
           {rules.map(([title, text]) => <li key={title}><h2>{title}</h2><p>{text}</p></li>)}
         </ol>
