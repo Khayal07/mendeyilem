@@ -290,6 +290,15 @@ describe("chat", () => {
     expect(messageIds("elcin", night)).toEqual([5, 7, 8]); // ölü mafiya
   });
 
+  test("hədd son 100 mesajdır və yalnız oxuna bilən kanallara aiddir", () => {
+    const data = gameData({ phase: "night" });
+    const many = (from: number, channel: Channel) => Array.from({ length: 100 }, (_, i) =>
+      ({ id: from + i, gameId: "g2", channel, playerId: "don", text: "x", createdAt: NOW }));
+    data.messages = [...many(1, "all"), ...many(101, "mafia")];
+    expect(messageIds("ali", data)).toEqual(many(1, "all").map((m) => m.id));
+    expect(messageIds("don", data)).toEqual(many(101, "mafia").map((m) => m.id));
+  });
+
   test("lobbidə yalnız lobbi mesajları görünür", () => {
     expect(messageIds("ali", lobbyData())).toEqual([1]);
   });

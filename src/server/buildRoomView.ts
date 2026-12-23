@@ -5,7 +5,8 @@ import type {
   Ballot, Channel, GameEvent, GameView, PlayerView, Role, RoomSettings, RoomView,
 } from "../shared/types";
 
-const ONLINE_SECONDS = 30;
+export const ONLINE_SECONDS = 30;
+const MESSAGE_LIMIT = 100;
 
 export interface RoomData {
   now: string; // bazanın saatı
@@ -18,6 +19,10 @@ export interface RoomData {
     id: number; gameId: string | null; channel: Channel;
     playerId: string; text: string; createdAt: string;
   }[];
+}
+
+export function secondsAway(now: string, player: { lastSeenAt: string }): number {
+  return (Date.parse(now) - Date.parse(player.lastSeenAt)) / 1000;
 }
 
 // Baxanın bu oyundakı yeri. Lobbidə və tamaşaçıda role null-dur.
@@ -82,12 +87,11 @@ function playersFor(viewer: Viewer, { now, room, players, game }: RoomData): Pla
     .filter((p) => p.leftAt === null || inGame(p.id))
     .map((p) => {
       const player = inGame(p.id);
-      const secondsAway = (Date.parse(now) - Date.parse(p.lastSeenAt)) / 1000;
       return {
         id: p.id,
         name: p.name,
         isHost: p.id === room.hostId,
-        online: p.leftAt === null && secondsAway < ONLINE_SECONDS,
+        online: p.leftAt === null && secondsAway(now, p) < ONLINE_SECONDS,
         status: !player ? "waiting" : player.alive ? "alive" : "dead",
         role: game && visibleRole(viewer, p.id, game.state, room.settings),
       };
@@ -157,6 +161,7 @@ function messagesFor(viewer: Viewer, { players, game, messages }: RoomData): Roo
   };
   return messages
     .filter((m) => m.gameId === gameId && canRead[m.channel])
+    .slice(-MESSAGE_LIMIT) // süzgəcdən sonra: gizli mesajlar həddi yemir
     .map(({ id, channel, playerId, text, createdAt }) => ({
       id, channel, playerId, text, createdAt,
       name: players.find((p) => p.id === playerId)?.name ?? "",

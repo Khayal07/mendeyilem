@@ -445,6 +445,7 @@ describe("atomik yazılar", () => {
       await insert(id, "all", 120);
       await insert(id, "mafia", 150);
       await insert(id, "dead", 2);
+      await insert(null, "all", 1); // lobbinin mesajı həddi yeməməlidir
       const { messages } = await read();
       const texts = (channel: string) => messages.filter((m) => m.channel === channel).map((m) => m.text);
       expect(texts("all")).toHaveLength(100);
