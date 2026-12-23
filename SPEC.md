@@ -130,7 +130,7 @@ Qətl yoxdur ki, heç kim oynamadan ölməsin.
 ### Gecə seçimi
 
 - Gecə rolu olmayan hər gecə "Kimdən şübhələnirsən?" sualına cavab verir. Bu cavab oyuna təsir etmir və heç kimə göstərilmir. Məqsəd: kimin rolu olduğu telefona toxunmasından bilinməsin.
-- Seçim toxunan kimi yadda qalır və dəyişdirilə bilər. **"Hazıram"** basandan sonra dəyişmir.
+- Seçim toxunan kimi yadda qalır və dəyişdirilə bilər. **"Hazıram"** basandan sonra dəyişmir. Seçim etmədən də basmaq olar, onda hərəkət yoxdur.
 - Bütün canlılar "Hazıram" basıbsa, gecə dərhal bitir. Kimin basdığı başqalarına göstərilmir.
 - Vaxt bitəndə "Hazıram" basmayanların son seçimi sayılır. Seçim etməyənin hərəkəti yoxdur.
 - Hədəf gecə bitməmiş oyundan çıxıbsa, seçim edilməmiş sayılır.

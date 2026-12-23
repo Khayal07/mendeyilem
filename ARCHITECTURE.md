@@ -172,9 +172,11 @@ Keçidin addımları:
 1. Əvvəl `games` sətri, **sonra** `actions` oxunur. Sıra vacibdir.
 2. Vaxt bitməyibsə və gecə tamamlanmayıbsa, heç nə edilmir. Vaxt bazanın saatı ilə yoxlanır.
 3. Engine yeni vəziyyəti hesablayır.
-4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
+4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə. `phase_id` artıq başqadırsa, keçidi başqası edib, bu uğurdur.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
+Keçid bir funksiyadır (`src/server/transition.ts`) və üç yerdən çağırılır: `/advance`, "Hazıram", çıxış və çıxarma. **Oyuna sonuncu yazan keçidi yoxlayır**, ona görə eyni anda yazanların heç biri gecəni açıq qoymur. Seçim və ya çıxış yazılıb, keçid alınmayıbsa, sorğu yenə uğurludur: növbəti `/advance` oyunu davam etdirir.
+
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Çıxan gecə "Hazıram" basmayan son adam idisə, `leave_room`-dan dərhal sonra `commit_game` çağırılır: çıxanın tokeni artıq yaramadığı üçün otaq yenidən oxunmur, versiyanın dəyişmədiyini `commit_game` özü yoxlayır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
 
@@ -217,7 +219,7 @@ Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn 
 
 ### 5.3 Mərhələ keçidi
 
-Vercel-də fon taymeri yoxdur. Vaxt bitəndə brauzerlər `POST /advance` çağırır, qərarı server verir. Gecə hamı "Hazıram" basanda keçid son `POST /action`-ın içində olur. Hamı çıxıbsa, qayıdan ilk adam bir mərhələ keçirir və yeni vaxt başlayır.
+Vercel-də fon taymeri yoxdur. Vaxt bitəndə brauzerlər `POST /advance` çağırır, qərarı server verir. Gecə hamı "Hazıram" basanda keçid son `POST /action`-ın, son hazır olmayan çıxanda isə `POST /leave` və ya `POST /remove`-un içində olur. Hamı çıxıbsa, qayıdan ilk adam bir mərhələ keçirir və yeni vaxt başlayır.
 
 ```mermaid
 sequenceDiagram
@@ -289,6 +291,9 @@ Bütün yollar `/api/rooms` altındadır.
 | POST | `/:code/remove` | Oyunçunu çıxarır | Host |
 | POST | `/:code/leave` | Otaqdan çıxır | Üzv |
 | POST | `/:code/voice-token` | LiveKit tokeni (3-cü mərhələ) | İcazəsi olan |
+
+- `start` və `restart` təkrar gəlsə, `OK` qaytarır və heç nə etmir. `advance` vaxt çatmayıbsa da belədir.
+- `action`: köhnə `phaseId` və bitmiş vaxt `PHASE_OVER` verir. Təkrar gələn "Hazıram" həmişə `OK`-dir, gecə artıq bitmiş olsa da: ilk cavab şəbəkədə itə bilər.
 
 Sorğu və cavab tipləri: `src/shared/api.ts`. Bütün cavablar `Cache-Control: no-store` ilə gedir.
 
