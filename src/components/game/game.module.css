@@ -14,7 +14,7 @@
     linear-gradient(180deg, #081317a0, #08131784 55%, var(--bg)),
     url("../../app/_assets/icherisheher-gece.webp") center 49% / cover no-repeat;
 }
-.scene[data-phase="morning"]::before {
+.scene:is([data-phase="morning"], [data-phase="discussion"], [data-phase="voting"], [data-phase="vote_result"], [data-phase="finished"])::before {
   background:
     linear-gradient(180deg, #08131795, #08131772 53%, var(--bg)),
     url("../../app/_assets/icherisheher-sabah.webp") center 49% / cover no-repeat;
@@ -153,6 +153,7 @@
   .scene::before { background-position: center, center 43%; height: 300px; }
   .scene[data-variant="morning"]::before { height: min(570px, 73svh); }
   .shell { width: min(100%, 780px); padding: 26px 34px 32px; }
+  .scene:is([data-phase="discussion"], [data-phase="voting"], [data-phase="vote_result"], [data-phase="finished"]) .shell { width: min(100%, 1120px); }
   .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .closedCard { width: 300px; }
   .roleCard { width: min(100%, 530px); justify-self: center; }

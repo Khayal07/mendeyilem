@@ -10,7 +10,8 @@ export function GameFrame({ room, seconds, title, actions, variant = "normal", c
 }) {
   const { phase, round } = room.game;
   const roundLabel = round <= 2 ? `${round}-ci raund` : `Raund ${round}`;
-  const duration = phase === "role_reveal" || phase === "night" || phase === "morning" ? PHASE_SECONDS[phase] : undefined;
+  const duration = phase === "finished" ? undefined
+    : phase === "discussion" ? room.settings.discussionSeconds : PHASE_SECONDS[phase];
   const mini = variant === "hidden" || variant === "morning";
 
   return (
@@ -26,7 +27,7 @@ export function GameFrame({ room, seconds, title, actions, variant = "normal", c
             <div className={styles.phaseLine}>
               <h1>{title}</h1>
               {phase === "night" && <span className={styles.muted}>{roundLabel}</span>}
-              <TimerValue seconds={seconds} />
+              {phase !== "finished" && <TimerValue seconds={seconds} />}
             </div>
             {duration && seconds !== null && <progress className={styles.progress}
               max={duration} value={Math.min(duration, seconds)} aria-label="Mərhələnin qalan vaxtı" />}

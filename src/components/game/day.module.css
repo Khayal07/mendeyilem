@@ -1,0 +1,17 @@
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.tabs button { min-height: 48px; padding-inline: 10px; font-size: 15px; }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: transparent; }
+.discussion { display: grid; flex: 1; min-width: 0; }
+.discussionChat, .chatPanel { min-width: 0; display: flex; flex-direction: column; }
+.discussion .roster, .discussion[data-players="true"] .discussionChat { display: none; }
+.discussion[data-players="true"] .roster { display: block; }
+.chatPanel { flex: 1; }
+.rows { display: grid; align-content: start; gap: 7px; list-style: none; padding: 0; margin: 0; }
+.roster h2 { margin-bottom: 13px; font-size: 25px; }
+.muted { color: var(--muted); font-size: 14px; }
+@media (min-width: 800px) {
+  .discussion, .discussion[data-players="true"] { grid-template-columns: minmax(0, 1fr) minmax(240px, .52fr); gap: 20px; }
+  .discussion .roster { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+  .discussion .roster, .discussion[data-players="true"] .roster { display: block; }
+  .discussion[data-players="true"] .discussionChat { display: flex; }
+}

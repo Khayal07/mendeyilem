@@ -6,8 +6,9 @@ import { usePhaseSeconds } from "../phase-timer";
 import { MorningView } from "./morning-view";
 import { NightView, type GameFeedback, type NightPanel } from "./night-view";
 import { RoleReveal } from "./role-reveal";
+import { DiscussionView } from "./discussion-view";
 
-export type GamePanel = NightPanel | "role" | "personal";
+export type GamePanel = NightPanel | "role" | "personal" | "players";
 
 export function GameScreen({ room, initialPanel, onAction, onSend }: {
   room: ActiveRoom; initialPanel?: GamePanel;
@@ -23,6 +24,7 @@ export function GameScreen({ room, initialPanel, onAction, onSend }: {
     case "night": return <NightView key={key} room={room} seconds={seconds} onAction={onAction} onSend={onSend}
       initialPanel={initialPanel === "chat" || initialPanel === "hidden" ? initialPanel : "choice"} />;
     case "morning": return <MorningView key={key} room={room} seconds={seconds} initiallyPersonal={initialPanel === "personal"} />;
+    case "discussion": return <DiscussionView key={key} room={room} seconds={seconds} initialPlayers={initialPanel === "players"} onSend={onSend} />;
     default: return null;
   }
 }

@@ -7,6 +7,7 @@ import { Timer } from "@/components/phase-timer";
 import { PreviewGame } from "@/components/game/preview-game";
 import type { GamePanel } from "@/components/game/game-screen";
 import { makeGameRoom } from "@/client/fixtures/game";
+import { makeDiscussionRoom } from "@/client/fixtures/day";
 import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
@@ -52,6 +53,10 @@ const screens = [
   ["morning-result", "Səhər · yoxlamanın nəticəsi", game({ phase: "morning", personal: "result" }, "personal")],
   ["morning-blocked", "Səhər · bloklandın", game({ phase: "morning", role: "doctor", personal: "blocked" }, "personal")],
   ["morning-empty", "Səhər · şəxsi xəbər yoxdur", game({ phase: "morning", viewer: "spectator" }, "personal")],
+  ["discussion", "Müzakirə · chat", () => <PreviewGame fixture={makeDiscussionRoom()} />],
+  ["discussion-players", "Müzakirə · oyunçular", () => <PreviewGame fixture={makeDiscussionRoom()} panel="players" />],
+  ["discussion-dead", "Müzakirə · ölü oyunçu", () => <PreviewGame fixture={makeDiscussionRoom("dead")} />],
+  ["discussion-spectator", "Müzakirə · tamaşaçı", () => <PreviewGame fixture={makeDiscussionRoom("spectator")} />],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;
