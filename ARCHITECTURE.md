@@ -174,7 +174,7 @@ Keçidin addımları:
 3. Engine yeni vəziyyəti hesablayır.
 4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır.
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
 
@@ -302,7 +302,7 @@ Xəta: `{ "error": { "code": "NOT_HOST", "message": "..." } }`. Daxili məlumat 
 | 404 | `NOT_FOUND` |
 | 409 | `NAME_TAKEN`, `ROOM_FULL`, `PHASE_OVER` |
 | 429 | `TOO_FAST` |
-| 500 | `INTERNAL` (gözlənilməz xəta və ya 3 cəhddən sonra da versiya toqquşması) |
+| 500 | `INTERNAL` (gözlənilməz xəta və ya bütün cəhdlərdən sonra da versiya toqquşması) |
 
 ## 7. Ortaq tiplər
 

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { removePlayer } from "../engine/phases";
 import type { JoinRequest, JoinResponse, MessageRequest, OkResponse } from "../shared/api";
 import type { RoomSettings, RoomView } from "../shared/types";
@@ -9,7 +9,10 @@ import { bearerToken, hashToken, newRoomCode, newToken, parseRoomCode } from "./
 
 const HOST_AWAY_SECONDS = 60;
 const REMOVE_AWAY_SECONDS = 60;
-const MAX_ATTEMPTS = 3;
+const SETTINGS_ATTEMPTS = 3;
+// Oyunun sonunda hamı birdən çıxır və hər dəfə yalnız biri yaza bilir.
+// Əsl Postgres-də 12 nəfər üçün ən çoxu 12 cəhd lazım olub.
+const LEAVE_ATTEMPTS = 25;
 const MAX_CODE_ATTEMPTS = 5;
 
 const DEFAULT_SETTINGS: RoomSettings = {
@@ -53,7 +56,7 @@ export async function getState(request: Request, code: string, after: number): P
 export async function changeSettings(
   request: Request, code: string, settings: RoomSettings,
 ): Promise<OkResponse> {
-  return withRetry(async () => {
+  return withRetry(SETTINGS_ATTEMPTS, async () => {
     const data = await readRoom(request, code);
     requireHost(data);
     if (data.game) throw new ApiError("NOT_ALLOWED", "Ayarlar yalnız lobbidə dəyişir");
@@ -74,7 +77,7 @@ export async function sendMessage(
 }
 
 export async function leaveRoom(request: Request, code: string): Promise<OkResponse> {
-  return withRetry(async () => {
+  return withRetry(LEAVE_ATTEMPTS, async () => {
     const data = await readRoom(request, code);
     return takeOut(data, data.playerId);
   });
@@ -83,7 +86,7 @@ export async function leaveRoom(request: Request, code: string): Promise<OkRespo
 export async function removeFromRoom(
   request: Request, code: string, targetId: string,
 ): Promise<OkResponse> {
-  return withRetry(async () => {
+  return withRetry(LEAVE_ATTEMPTS, async () => {
     const data = await readRoom(request, code);
     requireHost(data);
     if (targetId === data.playerId) throw new ApiError("NOT_ALLOWED", "Özünü çıxara bilməzsən");
@@ -144,8 +147,12 @@ function newPlayer(name: string) {
 }
 
 // false: oxu ilə yazı arasında otaq və ya oyun dəyişib. Hər cəhd yenidən oxuyur və yoxlayır.
-async function withRetry(attempt: () => Promise<boolean>): Promise<OkResponse> {
-  for (let i = 0; i < MAX_ATTEMPTS; i++) {
+// Təsadüfi gözləmə toqquşanları bir-birindən ayırır.
+async function withRetry(
+  maxAttempts: number, attempt: () => Promise<boolean>,
+): Promise<OkResponse> {
+  for (let i = 0; i < maxAttempts; i++) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, randomInt(10, 61)));
     if (await attempt()) return OK;
   }
   throw new ApiError("INTERNAL");

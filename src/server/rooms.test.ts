@@ -352,6 +352,18 @@ describe("ayarlar", () => {
     expect((await view(host)).settings.mode).toBe("online");
   });
 
+  test("daim toqquşanda 3 cəhddən sonra dayanır", async () => {
+    const host = await create();
+    let attempts = 0;
+    before = async (target) => {
+      if (target !== "rooms") return;
+      attempts += 1;
+      await db.query("update public.rooms set version = version + 1 where code = $1", [host.code]);
+    };
+    expect(await setSettings(host, settings)).toEqual(failure(500, "INTERNAL"));
+    expect(attempts).toBe(3);
+  });
+
   test("toqquşmada yenidən oxuyur: araya start düşübsə, yazmır", async () => {
     const host = await create();
     const nigar = await join(host.code, "Nigar");
@@ -477,13 +489,39 @@ describe("oyundan çıxmaq", () => {
     expect((await gameRow(host.code)).state.quietRounds).toBe(2); // arada yazılan itmir
   });
 
-  test("3 cəhddən sonra dayanır, heç nə yazmır", async () => {
+  test("25 cəhddən sonra dayanır, heç nə yazmır", async () => {
     const { host, ali } = await fiveInGame("discussion");
     const attempts = collide(host.code, 100);
     expect(await leave(ali)).toEqual(failure(500, "INTERNAL"));
-    expect(attempts()).toBe(3);
+    expect(attempts()).toBe(25);
     before = async () => {};
     expect((await view(ali)).players.find((p) => p.name === "Ali")?.status).toBe("alive");
+  });
+
+  test("çıxarmaq da toqquşmada 3-dən çox cəhd edir", async () => {
+    const { host, ali } = await fiveInGame("finished");
+    const attempts = collide(host.code, 12);
+    expect(await remove(host, ali.playerId)).toEqual(OK);
+    expect(attempts()).toBe(13);
+  });
+
+  test("cəhdlər arasında 10-60 ms gözləyir", async () => {
+    const { host, ali } = await fiveInGame("finished");
+    collide(host.code, 8);
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    await leave(ali);
+    const waits = timer.mock.calls.map(([, ms]) => ms!).filter((ms) => ms >= 10 && ms <= 60);
+    expect(waits).toHaveLength(8);
+    expect(new Set(waits).size).toBeGreaterThan(1);
+  });
+
+  test("oyunun sonunda 12 nəfər eyni anda çıxır", async () => {
+    const host = await create();
+    const all = [host];
+    for (let i = 2; i <= 12; i++) all.push(await join(host.code, `Oyunçu ${i}`));
+    await startGame("finished", all.map((me, i): [Me, Role] => [me, i === 0 ? "mafia" : "citizen"]));
+    expect(await Promise.all(all.map(leave))).toEqual(all.map(() => OK));
+    expect((await roomRow(host.code)).host_id).toBeNull();
   });
 
   test("iki nəfər eyni anda çıxır", async () => {
