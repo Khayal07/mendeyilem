@@ -8,6 +8,7 @@ import { Chat } from "./chat";
 import { LobbyInvite } from "./lobby-invite";
 import { LobbyPlayers } from "./lobby-players";
 import { LobbySettings } from "./lobby-settings";
+import { PlayerColors } from "./player-color";
 import { Button, ButtonLink } from "./ui";
 import styles from "./lobby.module.css";
 
@@ -120,7 +121,7 @@ export function Lobby({
     onSend={canSend ? async (text) => (await runAction({ kind: "send", text })).error : undefined} />;
 
   return (
-    <section className={styles.lobby} aria-labelledby={titleId} data-panel={confirm ? "confirm" : view}
+    <PlayerColors players={room.players}><section className={styles.lobby} aria-labelledby={titleId} data-panel={confirm ? "confirm" : view}
       data-short={short} data-host={host}>
       <div className={styles.shell}>
         <header className={styles.header}>
@@ -211,6 +212,6 @@ export function Lobby({
         <p className={styles.notice} role="status">{notice}</p>
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
-    </section>
+    </section></PlayerColors>
   );
 }

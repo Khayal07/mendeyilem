@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { votesByTarget } from "@/client/day-view";
 import { roleCards, type ActiveRoom } from "@/client/game-view";
+import { PlayerName } from "../player-color";
 import { Button } from "../ui";
 import { GameFrame } from "./game-frame";
 import { PublicBallots } from "./public-ballots";
@@ -41,7 +42,7 @@ export function VoteResultView({ room, seconds, initiallyBallots = false }: {
         </p> : result?.type === "nobody_lynched" && totals.size > 0 ? (
           <ul className={day.tallies} aria-label="Səs sayı">
             {Array.from(totals).sort((a, b) => b[1] - a[1]).map(([targetId, count]) => (
-              <li key={targetId ?? "none"}><span>{targetId === null ? "Heç kim" : names.get(targetId) ?? "Oyunçu"}</span><strong>{count} səs</strong></li>
+              <li key={targetId ?? "none"}><span>{targetId === null ? "Heç kim" : <PlayerName id={targetId}>{names.get(targetId) ?? "Oyunçu"}</PlayerName>}</span><strong>{count} səs</strong></li>
             ))}
           </ul>
         ) : result?.type === "nobody_lynched" ? <p className={styles.muted}>Bu raundda səs verilmədi.</p> : null}

@@ -1,4 +1,5 @@
 import type { ActiveRoom } from "@/client/game-view";
+import { PlayerName } from "../player-color";
 import styles from "./day.module.css";
 
 export function PublicBallots({ room }: { room: ActiveRoom }) {
@@ -11,8 +12,8 @@ export function PublicBallots({ room }: { room: ActiveRoom }) {
       <tbody>
         {room.game.votes.map(({ voterId, targetId }) => (
           <tr key={voterId}>
-            <th scope="row">{names.get(voterId) ?? "Oyunçu"}</th>
-            <td>{targetId === null ? "Heç kim" : names.get(targetId) ?? "Oyunçu"}</td>
+            <th scope="row"><PlayerName id={voterId}>{names.get(voterId) ?? "Oyunçu"}</PlayerName></th>
+            <td>{targetId === null ? "Heç kim" : <PlayerName id={targetId}>{names.get(targetId) ?? "Oyunçu"}</PlayerName>}</td>
           </tr>
         ))}
       </tbody>

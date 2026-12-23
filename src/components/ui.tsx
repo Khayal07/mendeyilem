@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import type { PlayerView } from "@/shared/types";
+import { PlayerAvatar } from "./player-color";
 import styles from "./ui.module.css";
 
 type Tone = "primary" | "secondary" | "danger" | "quiet";
@@ -31,7 +32,7 @@ export function PlayerRow({ player, meId, action }: { player: PlayerView; meId: 
   const status = [self ? "Sən" : "", player.isHost ? "Host" : "", !player.online ? "Oflayn" : !self && !player.isHost ? "Onlayn" : ""].filter(Boolean).join(" · ");
   return (
     <li className={styles.player}>
-      <span className={styles.avatar} data-self={self} aria-hidden="true">{Array.from(player.name)[0]?.toLocaleUpperCase("az")}</span>
+      <PlayerAvatar player={player} filled={self} />
       <strong>{player.name}</strong>
       {action ?? <span className={styles.playerStatus} data-host={player.isHost}>{status}</span>}
     </li>
