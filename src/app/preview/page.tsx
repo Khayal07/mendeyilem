@@ -3,9 +3,19 @@ import HomePage from "../page";
 import RulesPage from "../qaydalar/page";
 import { CodeEntry, NameEntry } from "@/components/entry";
 import { PreviewLobby, PreviewName } from "@/components/room-client";
-import { Timer } from "@/components/ui";
+import { Timer } from "@/components/phase-timer";
+import { PreviewGame } from "@/components/game/preview-game";
+import type { GamePanel } from "@/components/game/game-screen";
+import { makeGameRoom } from "@/client/fixtures/game";
+import { roleCards } from "@/client/game-view";
 import { DEMO_CODE, makeDemoRoom } from "@/client/fixtures/rooms";
 import styles from "./preview.module.css";
+
+const roles = ["citizen", "mafia", "don", "commissar", "doctor", "mistress", "maniac"] as const;
+
+function game(options: Parameters<typeof makeGameRoom>[0], panel?: GamePanel) {
+  return () => <PreviewGame fixture={makeGameRoom(options)} panel={panel} />;
+}
 
 const screens = [
   ["home", "Ana səhifə", () => <HomePage />],
@@ -24,6 +34,24 @@ const screens = [
   ["manage", "Oyunçuları idarə et", () => <PreviewLobby fixture={makeDemoRoom()} panel="manage" />],
   ["menu", "Lobbi menyusu", () => <PreviewLobby fixture={makeDemoRoom()} panel="menu" />],
   ["timer", "Taymer", () => <div className={styles.timer}><Timer serverTime="2026-12-23T17:38:00Z" endsAt="2026-12-23T17:38:45Z" /></div>],
+  ["role", "Rol · bağlı kart", game({ phase: "role_reveal", round: 1 })],
+  ...roles.map((role) => [`role-${role}`, `Rol · ${roleCards[role].name}`, game({ phase: "role_reveal", role, round: 1 }, "role")] as const),
+  ...roles.map((role) => [`night-${role}`, `Gecə · ${roleCards[role].name}`, game({ phase: "night", role })] as const),
+  ["night-first", "İlk gecə · şübhə", game({ phase: "night", role: "don", round: 1 })],
+  ["night-selected", "Gecə · seçim", game({ phase: "night", selected: true })],
+  ["night-ready", "Gecə · seçim kilidləndi", game({ phase: "night", selected: true, ready: true })],
+  ["night-hidden", "Gecə · gizli ekran", game({ phase: "night", selected: true }, "hidden")],
+  ["night-team-chat", "Gecə · komanda chatı", game({ phase: "night", role: "mafia" }, "chat")],
+  ["night-general-chat", "Gecə · ümumi chat", game({ phase: "night" }, "chat")],
+  ["night-dead", "Gecə · ölü oyunçu", game({ phase: "night", viewer: "dead" })],
+  ["night-spectator", "Gecə · tamaşaçı", game({ phase: "night", viewer: "spectator" })],
+  ["night-crowded", "Gecə · 20 oyunçu", game({ phase: "night", crowded: true })],
+  ["morning", "Səhər · itkisiz gecə", game({ phase: "morning", round: 1 })],
+  ["morning-death", "Səhər · ölən var", game({ phase: "morning", deaths: "one" })],
+  ["morning-two", "Səhər · iki itki", game({ phase: "morning", deaths: "two" })],
+  ["morning-result", "Səhər · yoxlamanın nəticəsi", game({ phase: "morning", personal: "result" }, "personal")],
+  ["morning-blocked", "Səhər · bloklandın", game({ phase: "morning", role: "doctor", personal: "blocked" }, "personal")],
+  ["morning-empty", "Səhər · şəxsi xəbər yoxdur", game({ phase: "morning", viewer: "spectator" }, "personal")],
 ] as const;
 
 const href = (screen: string) => `/preview?ekran=${screen}`;

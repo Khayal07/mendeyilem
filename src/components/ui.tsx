@@ -37,12 +37,3 @@ export function PlayerRow({ player, meId, action }: { player: PlayerView; meId: 
     </li>
   );
 }
-
-export function Timer({ serverTime, endsAt }: { serverTime: string; endsAt: string | null }) {
-  const difference = endsAt ? Date.parse(endsAt) - Date.parse(serverTime) : Number.NaN;
-  const seconds = Math.max(0, Math.ceil(difference / 1000));
-  const shown = Number.isFinite(seconds)
-    ? [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, "0")).join(":")
-    : "—";
-  return <span className={styles.timer} role="timer" aria-label={Number.isFinite(seconds) ? `Qalan vaxt: ${seconds} saniyə` : "Vaxt məhdudiyyəti yoxdur"}>{shown}</span>;
-}
