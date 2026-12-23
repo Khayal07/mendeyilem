@@ -369,6 +369,8 @@ describe("atomik yazılar", () => {
       token = uuid();
       nigar = uuid();
       expect(await call("join_room", code, nigar, "Nigar", token)).toBe("OK");
+      // PGlite-ın saatı millisaniyəlikdir: ikisi eyni anda girsə, sıra təsadüfi olar.
+      await db.query("update public.players set joined_at = joined_at - interval '1 second' where id = $1", [host]);
     });
 
     test("lobbidə otaq, oyunçular və bazanın vaxtı gəlir, token hash-i gəlmir", async () => {

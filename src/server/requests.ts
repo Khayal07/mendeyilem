@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   MESSAGE_MAX_LENGTH, NAME_MAX_LENGTH,
-  type JoinRequest, type MessageRequest, type RemoveRequest, type SettingsRequest,
+  type ActionRequest, type JoinRequest, type MessageRequest, type RemoveRequest, type SettingsRequest,
 } from "../shared/api";
 
 // Postgres sıfır simvolunu və yarımçıq emojini mətn kimi qəbul etmir.
@@ -16,6 +16,15 @@ export const messageRequest = z.object({
   channel: z.enum(["all", "mafia", "dead"]),
   text: text(MESSAGE_MAX_LENGTH),
 }) satisfies z.ZodType<MessageRequest>;
+
+export const actionRequest = z.object({
+  phaseId: z.uuid(),
+  kind: z.enum([
+    "mafia_kill", "commissar_check", "doctor_save", "mistress_block", "maniac_kill",
+    "suspect", "ready", "vote",
+  ]),
+  targetId: z.uuid().nullable(),
+}) satisfies z.ZodType<ActionRequest>;
 
 export const removeRequest = z.object({
   playerId: z.uuid(),

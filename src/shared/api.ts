@@ -1,4 +1,4 @@
-import type { Channel, RoomSettings, RoomView } from "./types";
+import type { ActionKind, Channel, RoomSettings, RoomView } from "./types";
 
 // API müqaviləsi: ARCHITECTURE.md §6. Token hər sorğuda
 // "Authorization: Bearer <token>" başlığında gedir (otaq yaratmaq və girişdən başqa).
@@ -33,7 +33,18 @@ export interface RemoveRequest {
   playerId: string;
 }
 
-// settings, messages, leave (gövdəsiz) və remove cavabı
+// POST /api/rooms/:code/action: kind və hədəflər GameView.actions-dan seçilir.
+// "ready" yalnız gecədir və hədəfi yoxdur.
+export interface ActionRequest {
+  phaseId: string;          // GameView.phaseId, köhnədirsə PHASE_OVER
+  kind: ActionKind;
+  targetId: string | null;  // null = "Heç kim"
+}
+
+// POST /api/rooms/:code/start, /advance, /restart və /leave gövdəsizdir.
+// advance: phaseEndsAt çatanda çağırılır, tez gəlsə heç nə etmir.
+
+// otaq yaratmaq, giriş və state-dən başqa hər yolun cavabı. Yeni vəziyyət /state-dən alınır
 export interface OkResponse {
   ok: true;
 }

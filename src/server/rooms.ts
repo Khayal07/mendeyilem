@@ -1,15 +1,16 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { removePlayer } from "../engine/phases";
 import type { JoinRequest, JoinResponse, MessageRequest, OkResponse } from "../shared/api";
 import type { RoomSettings, RoomView } from "../shared/types";
-import { buildRoomView, ONLINE_SECONDS, secondsAway } from "./buildRoomView";
+import { buildRoomView, isOnline, secondsAway } from "./buildRoomView";
 import * as db from "./db";
 import { ApiError } from "./http";
-import { bearerToken, hashToken, newRoomCode, newToken, parseRoomCode } from "./token";
+import { OK, readRoom, requireHost, ROOM_ATTEMPTS, roomCode, withRetry } from "./member";
+import { hashToken, newRoomCode, newToken } from "./token";
+import { advanceAfterWrite } from "./transition";
 
 const HOST_AWAY_SECONDS = 60;
 const REMOVE_AWAY_SECONDS = 60;
-const SETTINGS_ATTEMPTS = 3;
 // Oyunun sonunda hamı birdən çıxır və hər dəfə yalnız biri yaza bilir.
 // Əsl Postgres-də 12 nəfər üçün ən çoxu 12 cəhd lazım olub.
 const LEAVE_ATTEMPTS = 25;
@@ -23,8 +24,6 @@ const DEFAULT_SETTINGS: RoomSettings = {
   discussionSeconds: 180,
   voice: false, // 3-cü mərhələyə qədər
 };
-
-const OK: OkResponse = { ok: true };
 
 export async function createRoom({ name }: JoinRequest): Promise<JoinResponse> {
   const { token, player } = newPlayer(name);
@@ -56,7 +55,7 @@ export async function getState(request: Request, code: string, after: number): P
 export async function changeSettings(
   request: Request, code: string, settings: RoomSettings,
 ): Promise<OkResponse> {
-  return withRetry(SETTINGS_ATTEMPTS, async () => {
+  return withRetry(ROOM_ATTEMPTS, async () => {
     const data = await readRoom(request, code);
     requireHost(data);
     if (data.game) throw new ApiError("NOT_ALLOWED", "Ayarlar yalnız lobbidə dəyişir");
@@ -102,12 +101,21 @@ export async function removeFromRoom(
   });
 }
 
-// Çıxış və çıxarılma. Bu, gecədə "Hazıram" basmayan son adam idisə, gecə tamamlanır (isNightComplete),
-// amma keçid hələ burada deyil: /advance ilə birlikdə növbəti PR-da əlavə olunur.
-function takeOut(data: db.RoomSnapshot, playerId: string): Promise<boolean> {
-  const state = data.game && removePlayer(data.game.state, playerId);
+// Çıxış və çıxarılma.
+async function takeOut(data: db.RoomSnapshot, playerId: string): Promise<boolean> {
+  const { game } = data;
+  const state = game && removePlayer(game.state, playerId);
   const hostId = chooseHost(data, data.players.filter((p) => p.id !== playerId));
-  return db.leaveRoom(data, playerId, hostId, state);
+  if (!await db.leaveRoom(data, playerId, hostId, state)) return false;
+
+  // Çıxan gecə "Hazıram" basmayan son adam ola bilər. Tokeni artıq yaramır, yenidən oxumaq da lazım
+  // deyil: leave_room versiyanı yoxlayıb, yəni yeni vəziyyət məlumdur. Bu arada başqası yazıbsa,
+  // keçidi o yoxlayır, ona görə bir cəhd bəsdir.
+  if (game && state) {
+    const after = { ...data, game: { ...game, state, version: game.version + 1 } };
+    await advanceAfterWrite(async () => after, 1);
+  }
+  return true;
 }
 
 // Hazırkı host qalır, yoxdursa ən əvvəl girmiş onlayn oyunçu (players giriş sırası ilədir).
@@ -117,43 +125,10 @@ function chooseHost(
   const present = players.filter((p) => p.leftAt === null);
   const host = present.find((p) => p.id === room.hostId);
   if (host && secondsAway(now, host) < HOST_AWAY_SECONDS) return host.id;
-  return present.find((p) => secondsAway(now, p) < ONLINE_SECONDS)?.id ?? null;
-}
-
-function requireHost({ playerId, room }: db.RoomSnapshot): void {
-  if (playerId !== room.hostId) throw new ApiError("NOT_HOST");
-}
-
-// Yalnız otaqda olan oyunçu üçün. after verilməyibsə, mesajlar oxunmur.
-async function readRoom(
-  request: Request, code: string, after: number | null = null,
-): Promise<db.RoomSnapshot> {
-  const token = bearerToken(request);
-  if (!token) throw new ApiError("UNAUTHORIZED");
-  const result = await db.readRoom(roomCode(code), hashToken(token), after);
-  if (result.status !== "OK") throw new ApiError(result.status);
-  return result;
-}
-
-function roomCode(input: string): string {
-  const code = parseRoomCode(input);
-  if (!code) throw new ApiError("NOT_FOUND");
-  return code;
+  return present.find((p) => isOnline(now, p))?.id ?? null;
 }
 
 function newPlayer(name: string) {
   const token = newToken();
   return { token, player: { id: randomUUID(), name, tokenHash: hashToken(token) } };
-}
-
-// false: oxu ilə yazı arasında otaq və ya oyun dəyişib. Hər cəhd yenidən oxuyur və yoxlayır.
-// Təsadüfi gözləmə toqquşanları bir-birindən ayırır.
-async function withRetry(
-  maxAttempts: number, attempt: () => Promise<boolean>,
-): Promise<OkResponse> {
-  for (let i = 0; i < maxAttempts; i++) {
-    if (i > 0) await new Promise((resolve) => setTimeout(resolve, randomInt(10, 61)));
-    if (await attempt()) return OK;
-  }
-  throw new ApiError("INTERNAL");
 }

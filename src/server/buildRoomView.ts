@@ -5,7 +5,7 @@ import type {
   Ballot, Channel, GameEvent, GameView, PlayerView, Role, RoomSettings, RoomView,
 } from "../shared/types";
 
-export const ONLINE_SECONDS = 30;
+const ONLINE_SECONDS = 30;
 const MESSAGE_LIMIT = 100;
 
 export interface RoomData {
@@ -23,6 +23,10 @@ export interface RoomData {
 
 export function secondsAway(now: string, player: { lastSeenAt: string }): number {
   return (Date.parse(now) - Date.parse(player.lastSeenAt)) / 1000;
+}
+
+export function isOnline(now: string, player: { lastSeenAt: string; leftAt: string | null }): boolean {
+  return player.leftAt === null && secondsAway(now, player) < ONLINE_SECONDS;
 }
 
 // Baxanın bu oyundakı yeri. Lobbidə və tamaşaçıda role null-dur.
@@ -91,7 +95,7 @@ function playersFor(viewer: Viewer, { now, room, players, game }: RoomData): Pla
         id: p.id,
         name: p.name,
         isHost: p.id === room.hostId,
-        online: p.leftAt === null && secondsAway(now, p) < ONLINE_SECONDS,
+        online: isOnline(now, p),
         status: !player ? "waiting" : player.alive ? "alive" : "dead",
         role: game && visibleRole(viewer, p.id, game.state, room.settings),
       };

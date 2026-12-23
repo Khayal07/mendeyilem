@@ -1,118 +1,13 @@
-import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import * as rooms from "../app/api/rooms/route";
-import * as joinRoute from "../app/api/rooms/[code]/join/route";
-import * as leaveRoute from "../app/api/rooms/[code]/leave/route";
-import * as messagesRoute from "../app/api/rooms/[code]/messages/route";
-import * as removeRoute from "../app/api/rooms/[code]/remove/route";
 import * as settingsRoute from "../app/api/rooms/[code]/settings/route";
-import * as stateRoute from "../app/api/rooms/[code]/state/route";
-import type { GameState } from "../engine/types";
-import type { ErrorResponse, JoinResponse } from "../shared/api";
-import type { Channel, Phase, Role, RoomSettings, RoomView } from "../shared/types";
-import { createTestDb, supabaseFetch } from "./testDb";
+import type { Channel, Role, RoomSettings } from "../shared/types";
+import {
+  type Me, db, hook, send, create, tryJoin, join, getState, view, setSettings, say, leave,
+  remove, OK, failure, away, hostOf, roomRow, gameRow, startGame, fiveInGame, useTestApi,
+} from "./testApi";
 
-// Bütün zəncir: route → server → əsl supabase-js → pglite.
-let db: PGlite;
-let before: (target: string) => Promise<void>;
-const KEY = "sb_secret_test";
-
-beforeAll(async () => {
-  db = await createTestDb();
-  vi.stubEnv("SUPABASE_URL", "http://baza.test");
-  vi.stubEnv("SUPABASE_SECRET_KEY", KEY);
-  vi.stubGlobal("fetch", supabaseFetch(db, (target) => before(target)));
-}, 60_000);
-afterAll(async () => {
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  await db.close();
-});
-beforeEach(() => { before = async () => {}; });
-afterEach(() => { vi.restoreAllMocks(); });
-
-type Me = JoinResponse;
-interface Options { token?: string; body?: unknown; raw?: string; query?: string }
-
-async function send(
-  handler: (request: Request, context: { params: Promise<{ code: string }> }) => Promise<Response>,
-  method: string, code: string, { token, body, raw, query = "" }: Options = {},
-) {
-  const response = await handler(
-    new Request(`http://sayt.test/api/rooms/${code}${query}`, {
-      method,
-      headers: token === undefined ? {} : { Authorization: `Bearer ${token}` },
-      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
-    }),
-    { params: Promise.resolve({ code }) },
-  );
-  expect(response.headers.get("Cache-Control")).toBe("no-store");
-  return { status: response.status, body: await response.json() };
-}
-
-const create = async (name = "Host"): Promise<Me> => {
-  const { status, body } = await send(rooms.POST, "POST", "", { body: { name } });
-  expect(status).toBe(200);
-  return body;
-};
-const tryJoin = (code: string, name: unknown) => send(joinRoute.POST, "POST", code, { body: { name } });
-const join = async (code: string, name: string): Promise<Me> => {
-  const { status, body } = await tryJoin(code, name);
-  expect(status).toBe(200);
-  return body;
-};
-const getState = (me: Me, query = "") =>
-  send(stateRoute.GET, "GET", me.code, { token: me.token, query });
-const view = async (me: Me, query = ""): Promise<RoomView> => {
-  const { status, body } = await getState(me, query);
-  expect(status).toBe(200);
-  return body;
-};
-const setSettings = (me: Me, body: unknown) =>
-  send(settingsRoute.PATCH, "PATCH", me.code, { token: me.token, body });
-const say = (me: Me, text: unknown, channel: unknown = "all") =>
-  send(messagesRoute.POST, "POST", me.code, { token: me.token, body: { channel, text } });
-const leave = (me: Me) => send(leaveRoute.POST, "POST", me.code, { token: me.token });
-const remove = (me: Me, playerId: unknown) =>
-  send(removeRoute.POST, "POST", me.code, { token: me.token, body: { playerId } });
-
-const OK = { status: 200, body: { ok: true } };
-const failure = (status: number, code: ErrorResponse["error"]["code"]) =>
-  ({ status, body: { error: { code, message: expect.any(String) } } });
-
-const away = (me: Me, seconds: number) => db.query(
-  "update public.players set last_seen_at = now() - make_interval(secs => $2) where id = $1",
-  [me.playerId, seconds]);
-const hostOf = async (me: Me) => (await view(me)).players.find((p) => p.isHost)?.name;
-const roomRow = async (code: string) => (await db.query<{
-  id: string; version: number; host_id: string | null; game_id: string | null; settings: RoomSettings;
-}>("select * from public.rooms where code = $1", [code])).rows[0];
-const gameRow = async (code: string) => (await db.query<{
-  id: string; version: number; phase_id: string; phase_ends_at: Date | null; state: GameState;
-}>("select g.* from public.games g join public.rooms r on r.game_id = g.id where r.code = $1", [code])).rows[0];
-
-// Verilmiş rollarla oyun. start API-si növbəti PR-dadır, ona görə bazaya birbaşa yazılır.
-async function startGame(phase: Phase, cast: [Me, Role, "dead"?][]) {
-  const state: GameState = {
-    phase, round: 2, events: [], votes: [], lastDoctorTargetId: null, doctorSelfSaveUsed: false,
-    lastMistressTargetId: null, quietRounds: 0, winner: phase === "finished" ? "town" : null,
-    players: cast.map(([me, role, dead]) => ({ id: me.playerId, role, alive: !dead })),
-  };
-  const { id, version } = await roomRow(cast[0][0].code);
-  await db.query("select public.start_game($1, $2, $3, 60)", [id, version, state]);
-}
-
-async function fiveInGame(phase: Phase) {
-  const host = await create("Host");
-  const names = ["Mafiya", "Komissar", "Ali", "Nigar"];
-  const others: Me[] = [];
-  for (const name of names) others.push(await join(host.code, name));
-  await startGame(phase, [
-    [host, "citizen"], [others[0], "mafia"], [others[1], "commissar"],
-    [others[2], "citizen"], [others[3], "citizen"],
-  ]);
-  return { host, mafia: others[0], commissar: others[1], ali: others[2], nigar: others[3] };
-}
+useTestApi();
 
 describe("yaratmaq və girmək", () => {
   test("otaq yaranır, yaradan hostdur, ayarlar standartdır", async () => {
@@ -291,11 +186,11 @@ describe("host", () => {
     const host = await create();
     const ali = await join(host.code, "Ali");
     await away(host, 61);
-    before = async (target) => {
+    hook.before = async (target) => {
       if (target === "rooms") await db.query("update public.rooms set version = version + 1 where code = $1", [host.code]);
     };
     expect(await hostOf(ali)).toBe("Host");
-    before = async () => {};
+    hook.before = async () => {};
     expect(await hostOf(ali)).toBe("Ali");
   });
 
@@ -355,7 +250,7 @@ describe("ayarlar", () => {
   test("daim toqquşanda 3 cəhddən sonra dayanır", async () => {
     const host = await create();
     let attempts = 0;
-    before = async (target) => {
+    hook.before = async (target) => {
       if (target !== "rooms") return;
       attempts += 1;
       await db.query("update public.rooms set version = version + 1 where code = $1", [host.code]);
@@ -368,7 +263,7 @@ describe("ayarlar", () => {
     const host = await create();
     const nigar = await join(host.code, "Nigar");
     let raced = false;
-    before = async (target) => {
+    hook.before = async (target) => {
       if (target !== "rooms" || raced) return;
       raced = true;
       await startGame("role_reveal", [[host, "citizen"], [nigar, "mafia"]]);
@@ -470,7 +365,7 @@ describe("oyundan çıxmaq", () => {
   // Hər cəhddən əvvəl başqası oyuna yazır.
   const collide = (code: string, times: number) => {
     let attempts = 0;
-    before = async (target) => {
+    hook.before = async (target) => {
       if (target !== "rpc/leave_room") return;
       attempts += 1;
       if (attempts <= times) {
@@ -494,7 +389,7 @@ describe("oyundan çıxmaq", () => {
     const attempts = collide(host.code, 100);
     expect(await leave(ali)).toEqual(failure(500, "INTERNAL"));
     expect(attempts()).toBe(25);
-    before = async () => {};
+    hook.before = async () => {};
     expect((await view(ali)).players.find((p) => p.name === "Ali")?.status).toBe("alive");
   });
 
@@ -543,7 +438,7 @@ describe("xətalar", () => {
   test("bazanın xətası cavaba düşmür, loga yazılır", async () => {
     const host = await create();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    before = async () => { throw new Error('relation "public.rooms" does not exist'); };
+    hook.before = async () => { throw new Error('relation "public.rooms" does not exist'); };
     const result = await getState(host);
     expect(result).toEqual(failure(500, "INTERNAL"));
     expect(JSON.stringify(result.body)).not.toMatch(/public|relation|rooms|sb_secret/);
