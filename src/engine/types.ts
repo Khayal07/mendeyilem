@@ -20,7 +20,6 @@ export type StateEvent = { id: string; round: number } & (
   | { type: "died" | "lynched" | "left" | "blocked"; playerId: string }
   | { type: "nobody_died" | "nobody_lynched" }
   | { type: "commissar_result"; playerId: string; result: "mafia" | "maniac" | "clean" }
-  | { type: "don_result"; playerId: string; isCommissar: boolean }
 );
 
 export interface GameState {

@@ -54,7 +54,7 @@ Bu fayl oyunun qaydaları və iş planıdır, texniki həll `ARCHITECTURE.md`-d�
 | Həkim | `doctor` | Şəhər | Bir nəfəri xilas edir | 5+ |
 | Məşuqə | `mistress` | Şəhər | Bir nəfəri bloklayır | 7+ |
 | Manyak | `maniac` | Tək | Bir nəfəri öldürür | 8+ |
-| Don | `don` | Mafiya | Qurban seçir və komissarı axtarır | Mafiya 2+ olanda |
+| Don | `don` | Mafiya | Mafiya ilə qurban seçir, bərabərlikdə onun seçimi keçir | Mafiya 2+ olanda |
 
 ### Avtomatik mafiya sayı (Don daxil)
 
@@ -77,7 +77,6 @@ Hər seçimdə "Heç kim" var. Həkimdən başqa heç kim özünü seçə bilmə
 - Hər üzv bir qurbana və ya "Heç kim"ə səs verir. Öz üzvünü seçə bilməz.
 - Ən çox səs alan ölür. "Heç kim" ən çox səs alıbsa (bərabərlik də daxil), qətl yoxdur. Heç kim səs verməyibsə, yenə qətl yoxdur.
 - İki və ya daha çox adam bərabərdirsə: Donun seçimi onlardan biridirsə, o keçir. Yoxsa bərabər olanlardan biri təsadüfi seçilir.
-- Don əlavə olaraq gecədə bir nəfəri yoxlayır. Cavab: "Komissardır" və ya "Komissar deyil".
 - Don öləndə yerinə heç kim keçmir.
 
 ### Komissar
@@ -87,14 +86,13 @@ Hər seçimdə "Heç kim" var. Həkimdən başqa heç kim özünü seçə bilmə
 ### Həkim
 
 - Seçdiyi adam həmin gecə həm mafiyadan, həm manyakdan qorunur.
-- Eyni adamı iki gecə ardıcıl seçə bilməz.
+- Eyni adamı iki gecə ardıcıl seçə bilməz. Bloklanmış seçim də sayılır.
 - Özünü oyunda bir dəfə seçə bilər. Həmin gecə bloklansa da, haqqı xərclənir.
 
 ### Məşuqə
 
 - Seçdiyi adamın həmin gecəki hərəkəti ləğv olunur.
-- Mafiya üzvünü seçsə, yalnız onun səsi sayılmır. Mafiya tək odursa, qətl olmur.
-- Donu seçsə, həm səsi, həm yoxlaması ləğv olunur.
+- Mafiya üzvünü (Don da daxil) seçsə, yalnız onun səsi sayılmır. Mafiya tək odursa, qətl olmur.
 - Eyni adamı iki gecə ardıcıl seçə bilməz.
 
 ### Manyak
@@ -114,7 +112,7 @@ lobby → role_reveal → night → morning → discussion → voting → vote_r
 |---|---|---|
 | `role_reveal` | 15 san | Hər kəs öz rolunu görür |
 | `night` | Maksimum 45 san | Gecə seçimləri |
-| `morning` | 10 san | Kim öldü elan olunur, yoxlamaların cavabı gəlir |
+| `morning` | 10 san | Kim öldü elan olunur, komissarın cavabı gəlir |
 | `discussion` | Host ayarı | Müzakirə |
 | `voting` | 30 san | Açıq səsvermə |
 | `vote_result` | 10 san | Kim asıldı elan olunur |
@@ -123,8 +121,8 @@ lobby → role_reveal → night → morning → discussion → voting → vote_r
 
 Qətl yoxdur ki, heç kim oynamadan ölməsin.
 
-- Komissar, Don və Məşuqə adi hərəkətini edir. Don yalnız yoxlayır.
-- Qalan hamı (mafiya, manyak və həkim də) "Kimdən şübhələnirsən?" sualına cavab verir.
+- Komissar və Məşuqə adi hərəkətini edir.
+- Qalan hamı (mafiya, Don, manyak və həkim də) "Kimdən şübhələnirsən?" sualına cavab verir.
 - Həkimin haqqı xərclənmir.
 
 ### Gecə seçimi
@@ -133,12 +131,13 @@ Qətl yoxdur ki, heç kim oynamadan ölməsin.
 - Seçim toxunan kimi yadda qalır və dəyişdirilə bilər. **"Hazıram"** basandan sonra dəyişmir.
 - Bütün canlılar "Hazıram" basıbsa, gecə dərhal bitir. Kimin basdığı başqalarına göstərilmir.
 - Vaxt bitəndə "Hazıram" basmayanların son seçimi sayılır. Seçim etməyənin hərəkəti yoxdur.
-- Yoxlamaların cavabı səhər gəlir. Bloklanana səhər şəxsi mesaj gəlir: "Bu gecə bloklandın".
+- Hədəf gecə bitməmiş oyundan çıxıbsa, seçim edilməmiş sayılır.
+- Komissarın cavabı səhər gəlir. Bloklanana səhər şəxsi mesaj gəlir: "Bu gecə bloklandın".
 
 ### Gecənin hesablanması
 
 1. Məşuqənin bloku
-2. Komissarın və Donun yoxlaması
+2. Komissarın yoxlaması
 3. Həkimin seçimi
 4. Mafiyanın və manyakın qətli, eyni anda
 5. Həkimin qoruduğu adam ölənlərdən çıxarılır
