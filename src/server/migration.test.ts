@@ -48,7 +48,7 @@ describe.each([
 
   test("service_role yalnız lazım olanı alır", async () => {
     expect(await tablePrivileges("service_role")).toEqual([
-      "actions:insert", "actions:select", "actions:update",
+      "actions:delete", "actions:insert", "actions:select", "actions:update",
       "games:insert", "games:select", "games:update",
       "messages:insert", "messages:select",
       "players:insert", "players:select", "players:update",
@@ -294,6 +294,20 @@ describe("atomik yazılar", () => {
       expect(await call("submit_action", id, phase_id, host, "vote", target)).toBe(true);
       expect(await call("submit_action", id, phase_id, host, "vote", null)).toBe(true);
       expect(await actionsOf(phase_id)).toEqual([{ kind: "vote", target_id: null }]);
+    });
+
+    test("başqa növ seçim əvvəlkini əvəz edir, Hazırama və başqalarına toxunmur", async () => {
+      const { id, phase_id } = await startGame();
+      const [first, second, nigar] = [uuid(), uuid(), uuid()];
+      await join("Nigar", nigar);
+      await call("submit_action", id, phase_id, nigar, "commissar_check", first);
+      await call("submit_action", id, phase_id, host, "commissar_check", first);
+      await call("submit_action", id, phase_id, host, "commissar_kill", second);
+      expect(await actionsOf(phase_id)).toEqual([
+        { kind: "commissar_check", target_id: first }, { kind: "commissar_kill", target_id: second },
+      ]);
+      await call("submit_action", id, phase_id, host, "ready", null);
+      expect((await actionsOf(phase_id)).map((a) => a.kind)).toEqual(["commissar_check", "commissar_kill", "ready"]);
     });
 
     test("Hazıram basandan sonra seçim dəyişmir", async () => {
