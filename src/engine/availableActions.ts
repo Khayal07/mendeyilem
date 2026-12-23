@@ -4,10 +4,13 @@ import type { GameState } from "./types";
 // Edilmiş seçimi engine bilmir, chosen və chosenId-ni server doldurur.
 export function availableActions(state: GameState, playerId: string): AvailableAction[] {
   const me = state.players.find((p) => p.id === playerId);
-  if (state.phase !== "night" || !me?.alive) return [];
+  if (!me?.alive) return [];
 
   const alive = state.players.filter((p) => p.alive);
   const others = alive.filter((p) => p.id !== me.id).map((p) => p.id);
+  if (state.phase === "voting") return [action("vote", others)];
+  if (state.phase !== "night") return [];
+
   const notMafia = alive.filter((p) => p.role !== "mafia" && p.role !== "don").map((p) => p.id);
   const firstNight = state.round === 1; // qətl və həkim yoxdur
 

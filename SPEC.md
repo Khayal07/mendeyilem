@@ -108,6 +108,8 @@ lobby → role_reveal → night → morning → discussion → voting → vote_r
                                  ↘ finished                       ↘ finished
 ```
 
+Canlı oyunçu çıxanda qalib bilinirsə, oyun başqa mərhələdən də birbaşa `finished` ola bilər.
+
 | Mərhələ | Müddət | Nə olur |
 |---|---|---|
 | `role_reveal` | 15 san | Hər kəs öz rolunu görür |
@@ -141,7 +143,7 @@ Qətl yoxdur ki, heç kim oynamadan ölməsin.
 3. Həkimin seçimi
 4. Mafiyanın və manyakın qətli, eyni anda
 5. Həkimin qoruduğu adam ölənlərdən çıxarılır
-6. Qalib yoxlanılır
+6. Qalib səhər elanından sonra yoxlanılır
 
 - Həmin gecə ölən rolun hərəkəti yenə işləyir. Mafiya ilə manyak bir-birini öldürə bilər.
 - Kimin öldürdüyü və həkimin kimi qoruduğu elan olunmur.
@@ -151,10 +153,16 @@ Qətl yoxdur ki, heç kim oynamadan ölməsin.
 - Canlı hər kəs başqa canlıya və ya "Heç kim"ə səs verir.
 - Səslər hamıya görünür və vaxt bitənə qədər dəyişdirilə bilər. Səsvermə vaxtından tez bitmir.
 - Ən çox səs alan asılır. Bərabərlikdə, "Heç kim" ən çox səs alanda və ya heç kim səs verməyəndə heç kim asılmır.
+- Səsvermə bitməmiş çıxana verilən səslər edilməmiş sayılır.
 
 ### Qalib
 
-Hər gecədən, səsvermədən və canlı oyunçu çıxandan sonra bu sıra ilə yoxlanılır:
+Nə vaxt yoxlanılır:
+
+- `morning` və `vote_result` bitəndə. Əvvəl elan görünür, sonra `finished` açılır.
+- Canlı oyunçu başqa mərhələdə çıxanda dərhal. `morning` və `vote_result`-da çıxsa, mərhələnin sonunda.
+
+Bu sıra ilə yoxlanılır:
 
 1. Heç kim sağ deyil: **heç-heçə**.
 2. Mafiya və manyak yoxdur: **Şəhər** qalib.
@@ -162,7 +170,7 @@ Hər gecədən, səsvermədən və canlı oyunçu çıxandan sonra bu sıra ilə
 4. Mafiya yoxdur, manyak sağdır, cəmi ≤ 2 nəfər qalıb: **Manyak** qalib.
 5. Ardıcıl 3 raund heç kim ölməyib və çıxmayıb: **heç-heçə**.
 
-Raund bir gecə və ondan sonrakı səsvermədir. Qətlsiz birinci raund sayılmır.
+Raund bir gecə və ondan sonrakı səsvermədir. Sakit raundların sayı səsvermə bitəndə yenilənir: həmin raundda ölən, asılan və ya çıxan varsa 0 olur, yoxsa 1 artır. Qətlsiz birinci raund sayılmır. Canlı oyunçu çıxanda say dərhal 0 olur.
 
 ### Çıxanlar
 

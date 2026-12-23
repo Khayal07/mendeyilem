@@ -55,6 +55,7 @@ availableActions(state: GameState, playerId: string): AvailableAction[]
 isNightComplete(state: GameState, actions: Action[]): boolean
 advancePhase(state: GameState, actions: Action[], rng: Rng): GameState
 removePlayer(state: GameState, playerId: string): GameState
+phaseSeconds(phase: Phase, settings: RoomSettings): number | null
 ```
 
 `rng` kənardan gəlir: serverdə `crypto`, testdə sabit toxum. Eyni giriş eyni nəticə verir.
@@ -118,7 +119,7 @@ alter table actions enable row level security;
 alter table messages enable row level security;
 ```
 
-- `games.state`: rollar, canlılar, mərhələ, raund, hadisələr, həkimin və məşuqənin son hədəfi, sakit raund sayğacı.
+- `games.state`: rollar, canlılar, mərhələ, raund, hadisələr, həkimin və məşuqənin son hədəfi, həkimin özünü seçmək haqqı, son səsvermənin səsləri, sakit raund sayğacı, qalib.
 - Hər mərhələnin öz `phase_id`-si var. Hərəkətlər ona bağlıdır, ona görə köhnə mərhələnin gecikmiş sorğusu yeni mərhələyə düşə bilməz.
 - RLS açıqdır, policy yoxdur: baza yalnız serverin açarı ilə oxunur.
 
@@ -169,7 +170,7 @@ Keçidin addımları:
 3. Engine yeni vəziyyəti hesablayır.
 4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı, amma mərhələ və vaxt dəyişmir. Çıxanın `actions` sətirlərini engine nəzərə almır.
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı, amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda `commit_game` çağırılır: yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün (`phaseSeconds` = `null`) `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
 
