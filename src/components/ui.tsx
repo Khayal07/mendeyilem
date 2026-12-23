@@ -28,7 +28,7 @@ export function Field({ label, hint, error, id, code, ...props }: InputHTMLAttri
 
 export function PlayerRow({ player, meId, action }: { player: PlayerView; meId: string; action?: ReactNode }) {
   const self = player.id === meId;
-  const status = [self ? "Sən" : "", player.isHost ? "Aparıcı" : "", !player.online ? "Oflayn" : !self && !player.isHost ? "Onlayn" : ""].filter(Boolean).join(" · ");
+  const status = [self ? "Sən" : "", player.isHost ? "Host" : "", !player.online ? "Oflayn" : !self && !player.isHost ? "Onlayn" : ""].filter(Boolean).join(" · ");
   return (
     <li className={styles.player}>
       <span className={styles.avatar} data-self={self} aria-hidden="true">{Array.from(player.name)[0]?.toLocaleUpperCase("az")}</span>

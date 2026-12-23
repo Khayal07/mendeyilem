@@ -15,7 +15,7 @@ const screens = [
   ["code-error", "Otaq tapılmadı", () => <CodeEntry initialError="Bu kodla açıq otaq tapılmadı." />],
   ["name", "Adını yaz", () => <PreviewName code={DEMO_CODE} />],
   ["name-taken", "Ad tutulub", () => <PreviewName code={DEMO_CODE} occupied />],
-  ["host", "Lobbi · aparıcı", () => <PreviewLobby fixture={makeDemoRoom()} panel="players" />],
+  ["host", "Lobbi · Host", () => <PreviewLobby fixture={makeDemoRoom()} panel="players" />],
   ["guest", "Lobbi · iştirakçı", () => <PreviewLobby fixture={makeDemoRoom("guest")} panel="players" />],
   ["short", "Lobbi · oyunçu azdır", () => <PreviewLobby fixture={makeDemoRoom("short")} panel="players" />],
   ["settings", "Ayarlar", () => <PreviewLobby fixture={makeDemoRoom()} panel="settings" />],

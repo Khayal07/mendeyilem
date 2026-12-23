@@ -51,7 +51,7 @@ export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
         : "Otağı sən idarə edəcəksən. Dostların səni bu adla görəcək."}>
       <form className={styles.form} onSubmit={submit}>
         <Field id={id} name="name" label="Adın" placeholder={roomCode ? "Aysel" : "Kamran"}
-          autoComplete="nickname" maxLength={32} required error={error} defaultValue={initialName}
+          autoComplete="nickname" maxLength={20} required error={error} defaultValue={initialName}
           hint="Hesab yaratmağa ehtiyac yoxdur." onChange={() => setError(undefined)} />
         <Button type="submit">{roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
       </form>

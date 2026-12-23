@@ -140,7 +140,7 @@ export function Lobby({
                   {startBlockedReason && !short && <p className={styles.muted}>{startBlockedReason}</p>}
                 </>
               ) : <>
-                <p className={styles.muted}>Oyun aparıcının qərarı ilə başlayacaq.</p>
+                <p className={styles.muted}>Oyun hostun qərarı ilə başlayacaq.</p>
                 <Button tone="secondary" onClick={() => setConfirm("leave")}>Otaqdan çıx</Button>
               </>}
             </footer>}
@@ -162,7 +162,7 @@ export function Lobby({
               ] as Array<[LobbyPanel, string, string]>).map(([key, text, action]) => (
                 <Button className={styles.menuRow} key={key} tone="secondary" onClick={() => open(key)}>{text}<span>{action}</span></Button>
               ))}
-              <ButtonLink className={styles.rulesLink} href="/qaydalar" tone="secondary">Qaydalar</ButtonLink>
+              <ButtonLink className={styles.menuRow} href="/qaydalar" tone="secondary">Qaydalar<span>Aç</span></ButtonLink>
               <Button className={styles.returnButton} tone="secondary" onClick={() => open("players")}>Lobbiyə qayıt</Button>
               <Button tone="danger" onClick={() => setConfirm("leave")}>Otaqdan çıx</Button>
             </>}
