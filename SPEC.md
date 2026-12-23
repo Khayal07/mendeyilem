@@ -13,7 +13,7 @@ Bu fayl oyunun qaydaları və iş planıdır, texniki həll `ARCHITECTURE.md`-d�
 - İstənilən adam otaq yarada bilər. Eyni anda çoxlu otaq paralel oynanır və bir-birini görmür.
 - Otaq kodu 5 simvoldur. Qarışan simvollar (`0 O 1 I L`) istifadə olunmur.
 - Giriş: ana səhifədə kod yazmaqla və ya `/r/KOD` linki ilə.
-- Oyunçu yalnız ad yazır. Eyni otaqda eyni ad ola bilməz (böyük-kiçik hərf fərqi sayılmır).
+- Oyunçu yalnız ad yazır, maksimum 20 simvol. Eyni otaqda eyni ad ola bilməz (böyük-kiçik hərf fərqi sayılmır).
 - Otaqda maksimum 20 nəfər. Oyun üçün minimum 5 onlayn nəfər, 7+ tövsiyə olunur.
 - "Başla" basılanda onlayn olan hamı oyuna düşür. Oflayn olan bu oyunu gözləyir.
 - Oyun gedərkən girən adam **tamaşaçıdır**: açıq məlumatı görür, yazmır, səs vermir. Ölü oyunçu sayılmır, ölülər chatını görmür.
@@ -24,7 +24,7 @@ Bu fayl oyunun qaydaları və iş planıdır, texniki həll `ARCHITECTURE.md`-d�
 - Otağı yaradan hostdur. Adi oyunçudur, heç kimin rolunu görmür.
 - 30 saniyə əlaqəsi olmayan oyunçu oflayn görünür.
 - Host çıxsa və ya 60 saniyə əlaqəsi olmasa, hostluq otağa ən əvvəl girmiş onlayn oyunçuya keçir.
-- Lobbidə host istənilən adamı çıxara bilər. Oyun gedərkən yalnız 60 saniyə əlaqəsi olmayanı.
+- Lobbidə və oyun bitəndən sonra host istənilən adamı çıxara bilər. Oyun gedərkən yalnız 60 saniyə əlaqəsi olmayanı.
 - Oyun bitəndə host "Yenidən oyna" basır: hamı lobbiyə qayıdır, kod eynidir, gözləyənlər də oyuna düşür.
 
 ### Ayarlar (yalnız lobbidə)

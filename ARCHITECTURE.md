@@ -174,7 +174,7 @@ Keçidin addımları:
 3. Engine yeni vəziyyəti hesablayır.
 4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır.
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
 
@@ -190,8 +190,10 @@ Yazı bir neçə cədvələ toxunursa və ya yoxlama ilə yazı arasında başqa
 | `join_room` | 24 saat, 20 nəfər və ad yoxlaması, sonra giriş | `OK`, `NOT_FOUND`, `ROOM_FULL`, `NAME_TAKEN` |
 | `start_game` | Oyun və `rooms.game_id` birlikdə | `false`: versiya köhnədir və ya oyun artıq var |
 | `leave_room` | Çıxış, yeni host və oyunun vəziyyəti birlikdə | `false`: versiya köhnədir |
+| `read_room` | Bir sorğuda bazanın vaxtı, otaq, oyunçular, oyun, seçimlər və mesajlar | `NOT_FOUND`, `UNAUTHORIZED` və ya məlumat |
+| `post_message` | "Saniyədə 1 mesaj" yoxlaması və yazı | `OK`, `TOO_FAST` |
 
-Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn heç kim yoxdursa, `host_id` boş qalır və ilk qayıdan oyunçu host olur. Kilid sırası həmişə `rooms`, sonra `games`-dir.
+Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn heç kim yoxdursa, `host_id` boş qalır və ilk qayıdan oyunçu host olur. Kilid sırası həmişə `rooms`, `games`, `players`-dir. `post_message` otağın sətrini kilidləyir ki, mesajların `id` sırası yazılma sırası ilə eyni olsun: yoxsa brauzer böyük `id`-ni əvvəl görər və kiçik `id`-li mesaj `after`-dən sonra heç vaxt gəlməz.
 
 ## 5. Axınlar
 
@@ -204,11 +206,12 @@ Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn 
 ### 5.2 Yenilənmə
 
 - Brauzer hər **2 saniyədə** `GET /state?after={son mesajın id-si}` çağırır. Cavab tam `RoomView`-dur, chatdan yalnız yeni mesajlar gəlir. İlk çağırışda son 100 mesaj.
+- Hədd yalnız baxanın oxuya bildiyi kanallara aiddir: baza hər kanalın son 100 mesajını verir, `buildRoomView` icazəsiz kanalları atıb son 100-ü saxlayır.
 - `game.id` dəyişəndə (lobbi → oyun, oyun → lobbi) və oyunçu özü öləndə brauzer chatı təmizləyir və mesajları `after=0` ilə yenidən istəyir.
 - İnterval hamı üçün və bütün mərhələlərdə eynidir, ona görə kimin nə etdiyini göstərmir.
 - Öz hərəkətindən sonra, vaxt bitəndə və ekrana qayıdanda dərhal soruşur.
 - Eyni anda yalnız bir `state` sorğusu gedir.
-- `last_seen_at` bu sorğu ilə yenilənir (10 saniyədə bir dəfədən çox yazılmır). Ayrıca heartbeat yoxdur.
+- `last_seen_at` bu sorğu ilə yenilənir (10 saniyədə bir dəfədən çox yazılmır), `rooms.last_active_at` isə dəqiqədə bir dəfə. Bunu `read_room` özü edir, ayrıca heartbeat yoxdur.
 - Oflayn hostun əvəzlənməsi də burada yoxlanır.
 - Gizli tabda polling dayanır. Lobbidə və finalda 10 dəqiqə toxunulmasa, dayanır və "Davam et" düyməsi çıxır. Bu, unudulmuş tabların limiti yeməsinin qarşısını alır.
 
@@ -287,7 +290,19 @@ Bütün yollar `/api/rooms` altındadır.
 | POST | `/:code/leave` | Otaqdan çıxır | Üzv |
 | POST | `/:code/voice-token` | LiveKit tokeni (3-cü mərhələ) | İcazəsi olan |
 
-Xəta: `{ "error": { "code": "NOT_HOST", "message": "..." } }`. Kodlar: `NOT_FOUND`, `NAME_TAKEN`, `ROOM_FULL`, `NOT_HOST`, `NOT_ALLOWED`, `PHASE_OVER`, `BAD_SETTINGS`, `TOO_FAST`.
+Sorğu və cavab tipləri: `src/shared/api.ts`. Bütün cavablar `Cache-Control: no-store` ilə gedir.
+
+Xəta: `{ "error": { "code": "NOT_HOST", "message": "..." } }`. Daxili məlumat (SQL, cədvəl adı) cavaba düşmür.
+
+| HTTP | Kodlar |
+|---|---|
+| 400 | `BAD_REQUEST` (sorğunun forması səhvdir), `BAD_SETTINGS` |
+| 401 | `UNAUTHORIZED` (token yaramır və ya oyunçu artıq otaqda deyil: brauzer tokeni silir, ad ekranını açır) |
+| 403 | `NOT_HOST`, `NOT_ALLOWED` |
+| 404 | `NOT_FOUND` |
+| 409 | `NAME_TAKEN`, `ROOM_FULL`, `PHASE_OVER` |
+| 429 | `TOO_FAST` |
+| 500 | `INTERNAL` (gözlənilməz xəta və ya bütün cəhdlərdən sonra da versiya toqquşması) |
 
 ## 7. Ortaq tiplər
 
