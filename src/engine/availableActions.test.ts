@@ -90,6 +90,19 @@ test("ölü və oyunda olmayan heç nə seçə bilmir", () => {
   expect(availableActions(night(), "yoxdur")).toEqual([]);
 });
 
-test("gecədən başqa mərhələdə gecə seçimi yoxdur", () => {
-  expect(availableActions(night({ phase: "discussion" }), "mafia")).toEqual([]);
+describe("səsvermə", () => {
+  const voting = night({ phase: "voting", lastDoctorTargetId: "ali", lastMistressTargetId: "ali" });
+
+  test.each(ALIVE)("%s özündən başqa canlılara səs verə bilər", (id) => {
+    expect(options(voting, id)).toEqual({ vote: except(id) });
+  });
+
+  test("ölü səs vermir", () => {
+    expect(availableActions(voting, "olu")).toEqual([]);
+  });
 });
+
+test.each(["role_reveal", "morning", "discussion", "vote_result", "finished"] as const)(
+  "%s mərhələsində seçim yoxdur", (phase) => {
+    expect(availableActions(night({ phase }), "mafia")).toEqual([]);
+  });

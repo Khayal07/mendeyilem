@@ -1,5 +1,5 @@
 import type { ActionKind } from "../shared/types";
-import { availableActions } from "./availableActions";
+import { isAllowed, leaders } from "./choices";
 import type { Action, GameState, Rng, StateEvent } from "./types";
 
 export function isNightComplete(state: GameState, actions: Action[]): boolean {
@@ -60,12 +60,6 @@ export function resolveNight(state: GameState, actions: Action[], rng: Rng): Gam
   };
 }
 
-// Çıxanın seçimi, çıxana yönələn seçim və qaydaya uymayan hədəf sayılmır.
-function isAllowed(state: GameState, { playerId, kind, targetId }: Action): boolean {
-  const option = availableActions(state, playerId).find((a) => a.kind === kind);
-  return option !== undefined && (targetId === null || option.targetIds.includes(targetId));
-}
-
 // Bu hərəkəti yalnız bir nəfər edə bilər: mafiyanın qətlindən başqa hamısı.
 function targetOf(actions: Action[], kind: Exclude<ActionKind, "mafia_kill">): string | null {
   return actions.find((a) => a.kind === kind)?.targetId ?? null;
@@ -73,12 +67,8 @@ function targetOf(actions: Action[], kind: Exclude<ActionKind, "mafia_kill">): s
 
 function mafiaVictim(state: GameState, actions: Action[], rng: Rng): string | null {
   const votes = actions.filter((a) => a.kind === "mafia_kill");
-  const count = (targetId: string | null) => votes.filter((v) => v.targetId === targetId).length;
-
-  const most = Math.max(...state.players.map((p) => count(p.id)));
-  if (most === 0 || count(null) >= most) return null;
-
-  const tied = state.players.filter((p) => count(p.id) === most).map((p) => p.id);
+  const tied = leaders(state, votes);
+  if (tied.length === 0) return null;
   if (tied.length === 1) return tied[0];
 
   const donId = state.players.find((p) => p.role === "don")?.id;
