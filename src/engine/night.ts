@@ -36,7 +36,9 @@ export function resolveNight(state: GameState, actions: Action[], rng: Rng): Gam
 
   // 3-5. Qorunan adam eyni anda baş verən qətllərdən çıxarılır
   const savedId = targetOf(active, "doctor_save");
-  const victims = [mafiaVictim(state, active, rng), targetOf(active, "maniac_kill")];
+  const victims = [
+    mafiaVictim(state, active, rng), targetOf(active, "maniac_kill"), targetOf(active, "commissar_kill"),
+  ];
   const died = (id: string) => victims.includes(id) && id !== savedId;
 
   // Oyunçu sırası ilə yazılır ki, kimin öldürdüyü sıradan bilinməsin.

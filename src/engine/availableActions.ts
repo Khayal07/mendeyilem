@@ -20,8 +20,10 @@ export function availableActions(state: GameState, playerId: string): AvailableA
     case "mafia":
     case "don":
       return [firstNight ? action("suspect", others) : action("mafia_kill", notMafia)];
-    case "commissar":
-      return [action("commissar_check", others)];
+    case "commissar": // iki hərəkətdən biri, son seçilən sayılır
+      return firstNight
+        ? [action("commissar_check", others)]
+        : [action("commissar_check", others), action("commissar_kill", others)];
     case "doctor": {
       if (firstNight) return [action("suspect", others)];
       const canSave = state.doctorSelfSaveUsed ? others : alive.map((p) => p.id);

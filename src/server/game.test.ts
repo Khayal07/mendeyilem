@@ -87,9 +87,37 @@ describe("action", () => {
     expect(await choose(commissar, "commissar_check", mafia)).toEqual(OK);
     expect(await choose(ali, "suspect", null)).toEqual(OK);
     expect((await view(commissar)).game!.actions)
-      .toMatchObject([{ kind: "commissar_check", chosen: true, chosenId: mafia.playerId }]);
+      .toMatchObject([
+        { kind: "commissar_check", chosen: true, chosenId: mafia.playerId },
+        { kind: "commissar_kill", chosen: false, chosenId: null },
+      ]);
     expect((await view(ali)).game!.actions).toMatchObject([{ chosen: true, chosenId: null }]);
     expect((await view(host)).game!.actions).toMatchObject([{ chosen: false }]);
+  });
+
+  test("komissar yoxlamaqla vurmaq arasında dəyişir, yalnız sonuncu sayılır", async () => {
+    const { host, commissar, ali, mafia, nigar } = await fiveInGame("night");
+    expect(await choose(commissar, "commissar_check", mafia)).toEqual(OK);
+    expect(await choose(commissar, "commissar_kill", ali)).toEqual(OK);
+    expect(await actionsOf(host.code)).toMatchObject([{ kind: "commissar_kill", target_id: ali.playerId }]);
+    expect((await view(commissar)).game!.actions).toMatchObject([
+      { kind: "commissar_check", chosen: false }, { kind: "commissar_kill", chosen: true, chosenId: ali.playerId },
+    ]);
+    for (const me of [host, commissar, ali, mafia, nigar]) expect(await ready(me)).toEqual(OK);
+
+    const { state } = await gameRow(host.code);
+    expect(state.events).toEqual([{ id: `2:died:${ali.playerId}`, round: 2, type: "died", playerId: ali.playerId }]);
+    // Kimin öldürdüyü heç kimə bildirilmir, komissarın özünə də.
+    for (const me of [host, commissar, mafia]) {
+      expect((await view(me)).game!.events).toMatchObject([{ type: "died", playerId: ali.playerId }]);
+    }
+  });
+
+  test("birinci gecə komissar yalnız yoxlaya bilir", async () => {
+    const { host, commissar, ali } = await fiveInGame("night");
+    await db.query("update public.games set state = jsonb_set(state, '{round}', '1') where id = $1", [(await gameRow(host.code)).id]);
+    expect(await choose(commissar, "commissar_kill", ali)).toEqual(failure(403, "NOT_ALLOWED"));
+    expect(await choose(commissar, "commissar_check", ali)).toEqual(OK);
   });
 
   test("ölü, tamaşaçı, başqa rol, icazəsiz hədəf və başqa mərhələnin hərəkəti", async () => {
@@ -101,7 +129,8 @@ describe("action", () => {
     for (const [me, kind, target] of [
       [olu, "commissar_check", host], [olu, "suspect", host], [olu, "ready", null],
       [leyla, "suspect", host], [leyla, "ready", null],
-      [host, "mafia_kill", mafia], [host, "commissar_check", mafia], [host, "doctor_save", mafia],
+      [host, "mafia_kill", mafia], [host, "commissar_check", mafia], [host, "commissar_kill", mafia],
+      [host, "doctor_save", mafia],
       [host, "suspect", host], [host, "suspect", olu], [host, "suspect", leyla],
       [mafia, "mafia_kill", don], [mafia, "suspect", host], [host, "vote", mafia],
     ] as [Me, ActionKind, Me | null][]) {
@@ -219,15 +248,15 @@ describe("mərhələ keçidi", () => {
     expect(await phaseOf(host.code)).toBe("voting");
   });
 
-  test("müzakirənin müddəti ayardan gəlir", async () => {
+  test("səsvermənin müddəti ayardan gəlir", async () => {
     const all = await players(5);
-    await setSettings(all[0], { ...(await view(all[0])).settings, discussionSeconds: 300 });
-    await startGame("morning", all.map((me, i): [Me, Role] => [me, i === 0 ? "mafia" : "citizen"]));
+    await setSettings(all[0], { ...(await view(all[0])).settings, votingSeconds: 180 });
+    await startGame("discussion", all.map((me, i): [Me, Role] => [me, i === 0 ? "mafia" : "citizen"]));
     await expire(all[0].code);
     await advance(all[0]);
     const { state, phase_ends_at } = await gameRow(all[0].code);
-    expect(state.phase).toBe("discussion");
-    expect(phase_ends_at!.getTime() - Date.now()).toBeGreaterThan(290_000);
+    expect(state.phase).toBe("voting");
+    expect(phase_ends_at!.getTime() - Date.now()).toBeGreaterThan(170_000);
   });
 
   test("lobbidə və finalda advance heç nə etmir", async () => {
@@ -283,6 +312,48 @@ describe("mərhələ keçidi", () => {
     const { host, ali } = await fiveInGame("night");
     await leave(ali);
     expect(await phaseOf(host.code)).toBe("night");
+  });
+
+  test("son səs səsverməni dərhal bitirir, Heç kim də səsdir", async () => {
+    const { host, mafia, commissar, ali, nigar } = await fiveInGame("voting");
+    for (const me of [host, commissar, ali]) expect(await choose(me, "vote", mafia)).toEqual(OK);
+    expect(await choose(nigar, "vote")).toEqual(OK);
+    expect(await choose(host, "vote", nigar)).toEqual(OK); // səsi dəyişmək yeni səs deyil
+    expect(await phaseOf(host.code)).toBe("voting");
+    expect(await choose(mafia, "vote", host)).toEqual(OK);
+    const { state } = await gameRow(host.code);
+    expect(state.phase).toBe("vote_result");
+    expect(state.votes).toHaveLength(5);
+    expect(state.players.find((p) => p.id === mafia.playerId)?.alive).toBe(false);
+  });
+
+  test("hamı eyni anda səs verəndə bir keçid olur, heç bir səs itmir", async () => {
+    const game = await fiveInGame("voting");
+    const { version } = await gameRow(game.host.code);
+    expect(await Promise.all(Object.values(game).map((me) => choose(me, "vote")))).toEqual(Array(5).fill(OK));
+    const { state, version: after } = await gameRow(game.host.code);
+    expect(state.phase).toBe("vote_result");
+    expect(state.votes).toHaveLength(5);
+    expect(after).toBe(version + 5 + 1);
+  });
+
+  test("səs verməyən son adam çıxanda səsvermə bitir", async () => {
+    const { host, mafia, commissar, ali, nigar } = await fiveInGame("voting");
+    for (const me of [host, mafia, commissar, nigar]) await choose(me, "vote");
+    expect(await phaseOf(host.code)).toBe("voting");
+    expect(await leave(ali)).toEqual(OK);
+    expect(await phaseOf(host.code)).toBe("vote_result");
+  });
+
+  test("hədəfi çıxan səs sayılmır, səsvermə onun sahibini gözləyir", async () => {
+    const { host, mafia, commissar, ali, nigar } = await fiveInGame("voting");
+    await choose(host, "vote", ali);
+    for (const me of [mafia, commissar, nigar]) await choose(me, "vote");
+    expect(await leave(ali)).toEqual(OK);
+    expect(await phaseOf(host.code)).toBe("voting");
+    expect((await view(host)).game!.actions).toMatchObject([{ kind: "vote", chosen: false }]);
+    expect(await choose(host, "vote")).toEqual(OK);
+    expect(await phaseOf(host.code)).toBe("vote_result");
   });
 
   test("oxu ilə yazı arasında gələn səs nəticəyə düşür", async () => {

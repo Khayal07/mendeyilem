@@ -61,7 +61,8 @@ export async function submitAction(
   const wasReady = actions.some((a) => a.playerId === playerId && a.kind === "ready");
   if (wasReady && !isReadyRequest) throw choiceLocked();
   const isWritten = wasReady || await db.submitAction(game, action);
-  if (isWritten && !isReadyRequest) return OK;
+  // Gecə seçimi mərhələni bitirmir. Səs və "Hazıram" sonuncu ola bilər.
+  if (isWritten && !isReadyRequest && kind !== "vote") return OK;
 
   // Rədd olunan sorğu da versiyanı artırıb, yəni oyuna sonuncu yazan bu ola bilər.
   await advanceAfterWrite(() => readRoom(request, code));

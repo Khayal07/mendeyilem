@@ -55,8 +55,12 @@ describe("sonrakı gecələr", () => {
     expect(options(night(), id)).toEqual({ mafia_kill: except("don", "mafia") });
   });
 
+  test("komissar ya yoxlayır, ya vurur", () => {
+    expect(options(night(), "commissar"))
+      .toEqual({ commissar_check: except("commissar"), commissar_kill: except("commissar") });
+  });
+
   test.each([
-    ["commissar", "commissar_check"],
     ["mistress", "mistress_block"],
     ["maniac", "maniac_kill"],
   ])("%s özündən başqa hamını seçə bilər", (id, kind) => {

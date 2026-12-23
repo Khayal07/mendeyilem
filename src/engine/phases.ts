@@ -1,8 +1,8 @@
 import { PHASE_SECONDS } from "../shared/constants";
 import type { Phase, RoomSettings } from "../shared/types";
-import { resolveNight } from "./night";
+import { isNightComplete, resolveNight } from "./night";
 import type { Action, GameState, Rng } from "./types";
-import { resolveVoting } from "./voting";
+import { isVotingComplete, resolveVoting } from "./voting";
 import { checkWinner } from "./winner";
 
 // Vaxtın bitdiyini server yoxlayır, burada yalnız növbəti vəziyyət hesablanır.
@@ -42,10 +42,15 @@ export function removePlayer(state: GameState, playerId: string): GameState {
   return finishIfWon(after) ?? after;
 }
 
+// Vaxtı gözləmədən bitən mərhələ: gecə hamı "Hazıram" basıb və ya səsvermədə hamı səs verib.
+export function isPhaseComplete(state: GameState, actions: Action[]): boolean {
+  return isNightComplete(state, actions) || isVotingComplete(state, actions);
+}
+
 // null: mərhələnin bitmə vaxtı yoxdur.
 export function phaseSeconds(phase: Phase, settings: RoomSettings): number | null {
   if (phase === "finished") return null;
-  if (phase === "discussion") return settings.discussionSeconds;
+  if (phase === "voting") return settings.votingSeconds;
   return PHASE_SECONDS[phase];
 }
 

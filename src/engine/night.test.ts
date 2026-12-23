@@ -34,6 +34,7 @@ const maniacKill = (targetId: string | null) => act("maniac", "maniac_kill", tar
 const save = (targetId: string | null) => act("doctor", "doctor_save", targetId);
 const block = (targetId: string | null) => act("mistress", "mistress_block", targetId);
 const check = (targetId: string) => act("commissar", "commissar_check", targetId);
+const shoot = (targetId: string | null) => act("commissar", "commissar_kill", targetId);
 
 // Təsadüf gözlənilmir: çağırılsa, test yıxılır.
 const noRng: Rng = () => {
@@ -184,6 +185,32 @@ describe("komissarın yoxlaması", () => {
     expect(eventsOf(after, "commissar_result")).toEqual([
       { id: `2:commissar_result:${target}`, round: 2, type: "commissar_result", playerId: target, result },
     ]);
+  });
+});
+
+describe("komissarın gülləsi", () => {
+  test("hədəf ölür, yoxlama cavabı gəlmir, kimin vurduğu bilinmir", () => {
+    const after = resolveNight(night(), [shoot("don")], noRng);
+    expect(after.events).toEqual([{ id: "2:died:don", round: 2, type: "died", playerId: "don" }]);
+  });
+
+  test("günahsız da ölür, Heç kim güllə atmır", () => {
+    expect(killed(night(), [shoot("ali")])).toEqual(["ali"]);
+    expect(killed(night(), [shoot(null)])).toEqual([]);
+  });
+
+  test("birinci gecə atılmır", () => {
+    expect(killed(night({ round: 1 }), [shoot("don")])).toEqual([]);
+  });
+
+  test("həkim ondan qoruyur, məşuqə onu bloklayır", () => {
+    expect(killed(night(), [shoot("ali"), save("ali")])).toEqual([]);
+    expect(killed(night(), [shoot("ali"), block("commissar")])).toEqual([]);
+  });
+
+  test("həmin gecə ölən komissarın gülləsi də işləyir", () => {
+    expect(killed(night(), [kill("don", "commissar"), shoot("maniac"), maniacKill("ali")]).sort())
+      .toEqual(["ali", "commissar", "maniac"]);
   });
 });
 

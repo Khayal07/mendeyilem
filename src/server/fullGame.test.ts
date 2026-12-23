@@ -46,7 +46,7 @@ test.each([true, false])("7 oyunçu ilə bütöv oyun, sonra ikincisi (ölənin 
   const all = await players(7);
   const [host] = all;
   const settings: RoomSettings = {
-    ...(await view(host)).settings, revealRoleOnDeath: reveal, discussionSeconds: 120,
+    ...(await view(host)).settings, revealRoleOnDeath: reveal, votingSeconds: 60,
   };
   expect(await setSettings(host, settings)).toEqual(OK);
 
@@ -61,12 +61,19 @@ test.each([true, false])("7 oyunçu ilə bütöv oyun, sonra ikincisi (ölənin 
       const { phase, phaseId } = views[0].game!;
       phases.push(phase);
 
-      const chosen = all.flatMap((me, i) => views[i].game!.actions.map(({ kind, targetIds }) =>
-        ({ me, body: { phaseId, kind, targetId: random([...targetIds, null]) } })));
+      // Komissarın iki seçimi var, biri təsadüfi götürülür.
+      const chosen = all.flatMap((me, i) => {
+        const { actions } = views[i].game!;
+        if (actions.length === 0) return [];
+        const { kind, targetIds } = random(actions);
+        return [{ me, body: { phaseId, kind, targetId: random([...targetIds, null]) } }];
+      });
       for (const { me, body } of chosen) expect(await act(me, body)).toEqual(OK);
-      if (chosen.length > 0) await expectNoLeak(watchers, settings);
+      if (phase === "night") await expectNoLeak(watchers, settings);
 
-      if (phase === "night") {
+      if (phase === "voting") {
+        // Son səs səsverməni özü bitirib.
+      } else if (phase === "night") {
         expect(await Promise.all(chosen.map(({ me }) => act(me, { phaseId, kind: "ready", targetId: null }))))
           .toEqual(chosen.map(() => OK));
       } else {

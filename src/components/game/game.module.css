@@ -86,7 +86,11 @@
 .teammates ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; color: var(--muted); }
 .scene[data-variant="night"] .shell { height: 100svh; min-height: 490px; }
 .nightContent { flex: 1; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 17px; min-height: 0; }
-.nightContent > .question { font: 600 19px/1.35 var(--font-text), system-ui, sans-serif; }
+.questionArea { display: grid; gap: 14px; }
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.modes button { min-height: 48px; }
+.modes button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: transparent; opacity: 1; }
+.nightContent .question { font: 600 19px/1.35 var(--font-text), system-ui, sans-serif; }
 .targets {
   display: grid;
   align-content: start;

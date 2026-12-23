@@ -52,7 +52,7 @@ Server hər şeyi bilir, brauzer yalnız öz görə biləcəyini alır. Brauzer 
 ```ts
 createGame(playerIds: string[], settings: RoomSettings, rng: Rng): GameState
 availableActions(state: GameState, playerId: string): AvailableAction[]
-isNightComplete(state: GameState, actions: Action[]): boolean
+isPhaseComplete(state: GameState, actions: Action[]): boolean
 advancePhase(state: GameState, actions: Action[], rng: Rng): GameState
 removePlayer(state: GameState, playerId: string): GameState
 phaseSeconds(phase: Phase, settings: RoomSettings): number | null
@@ -146,6 +146,11 @@ begin
     return false;
   end if;
 
+  -- Yalnız son seçim qalır: komissar yoxlamadan vurmağa keçə bilər
+  if p_kind <> 'ready' then
+    delete from actions where phase_id = p_phase and player_id = p_player and kind <> p_kind;
+  end if;
+
   insert into actions (phase_id, game_id, player_id, kind, target_id)
   values (p_phase, p_game, p_player, p_kind, p_target)
   on conflict (phase_id, player_id, kind) do update set target_id = excluded.target_id;
@@ -170,13 +175,13 @@ grant execute on function submit_action, commit_game to service_role;
 Keçidin addımları:
 
 1. Əvvəl `games` sətri, **sonra** `actions` oxunur. Sıra vacibdir.
-2. Vaxt bitməyibsə və gecə tamamlanmayıbsa, heç nə edilmir. Vaxt bazanın saatı ilə yoxlanır.
+2. Vaxt bitməyibsə və mərhələ tamamlanmayıbsa (gecə hamı "Hazıram", səsvermədə hamı səs), heç nə edilmir. Vaxt bazanın saatı ilə yoxlanır.
 3. Engine yeni vəziyyəti hesablayır.
 4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə. `phase_id` artıq başqadırsa, keçidi başqası edib, bu uğurdur.
 
-Keçid bir funksiyadır (`src/server/transition.ts`) və üç yerdən çağırılır: `/advance`, "Hazıram", çıxış və çıxarma. **Oyuna sonuncu yazan keçidi yoxlayır**, ona görə eyni anda yazanların heç biri gecəni açıq qoymur. Seçim və ya çıxış yazılıb, keçid alınmayıbsa, sorğu yenə uğurludur: növbəti `/advance` oyunu davam etdirir.
+Keçid bir funksiyadır (`src/server/transition.ts`) və üç yerdən çağırılır: `/advance`, "Hazıram" və səs, çıxış və çıxarma. **Oyuna sonuncu yazan keçidi yoxlayır**, ona görə eyni anda yazanların heç biri mərhələni açıq qoymur. Seçim və ya çıxış yazılıb, keçid alınmayıbsa, sorğu yenə uğurludur: növbəti `/advance` oyunu davam etdirir.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Çıxan gecə "Hazıram" basmayan son adam idisə, `leave_room`-dan dərhal sonra `commit_game` çağırılır: çıxanın tokeni artıq yaramadığı üçün otaq yenidən oxunmur, versiyanın dəyişmədiyini `commit_game` özü yoxlayır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır. Çıxan "Hazıram" basmayan və ya səs verməyən son adam idisə, `leave_room`-dan dərhal sonra `commit_game` çağırılır: çıxanın tokeni artıq yaramadığı üçün otaq yenidən oxunmur, versiyanın dəyişmədiyini `commit_game` özü yoxlayır. Oyunun sonunda hamı birdən çıxdığı üçün çıxış və çıxarma 25 dəfəyə qədər təkrar edilir, cəhdlər arasında 10-60 ms təsadüfi gözləmə var.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
 
@@ -219,7 +224,7 @@ Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn 
 
 ### 5.3 Mərhələ keçidi
 
-Vercel-də fon taymeri yoxdur. Vaxt bitəndə brauzerlər `POST /advance` çağırır, qərarı server verir. Gecə hamı "Hazıram" basanda keçid son `POST /action`-ın, son hazır olmayan çıxanda isə `POST /leave` və ya `POST /remove`-un içində olur. Hamı çıxıbsa, qayıdan ilk adam bir mərhələ keçirir və yeni vaxt başlayır.
+Vercel-də fon taymeri yoxdur. Vaxt bitəndə brauzerlər `POST /advance` çağırır, qərarı server verir. Gecə hamı "Hazıram" basanda və səsvermədə hamı səs verəndə keçid son `POST /action`-ın, gözlənilən son adam çıxanda isə `POST /leave` və ya `POST /remove`-un içində olur. Hamı çıxıbsa, qayıdan ilk adam bir mərhələ keçirir və yeni vaxt başlayır.
 
 ```mermaid
 sequenceDiagram
@@ -326,7 +331,7 @@ export type Winner = "town" | "mafia" | "maniac" | "draw";
 export type Channel = "all" | "mafia" | "dead";
 
 export type ActionKind =
-  | "mafia_kill" | "commissar_check"
+  | "mafia_kill" | "commissar_check" | "commissar_kill"
   | "doctor_save" | "mistress_block" | "maniac_kill"
   | "suspect"   // oyuna təsir etməyən seçim
   | "ready"     // gecə seçimini bağlayır
@@ -337,7 +342,7 @@ export interface RoomSettings {
   revealRoleOnDeath: boolean;
   mafiaCount: "auto" | 1 | 2 | 3 | 4;
   roles: { doctor: boolean; don: boolean; mistress: boolean; maniac: boolean };
-  discussionSeconds: 120 | 180 | 300;
+  votingSeconds: 60 | 120 | 180;
   voice: boolean;        // 3-cü mərhələyə qədər həmişə false
 }
 

@@ -27,7 +27,7 @@ function randomSettings(playerCount: number, rng: Rng): RoomSettings {
     revealRoleOnDeath: true,
     mafiaCount: rng() < 0.5 ? "auto" : manual[Math.floor(rng() * manual.length)],
     roles: { doctor: rng() < 0.8, don: rng() < 0.8, mistress: rng() < 0.8, maniac: rng() < 0.8 },
-    discussionSeconds: 180,
+    votingSeconds: 120,
     voice: false,
   };
 }
@@ -36,12 +36,13 @@ function randomSettings(playerCount: number, rng: Rng): RoomSettings {
 function randomActions(state: GameState, passivity: number, rng: Rng): Action[] {
   const actions: Action[] = [];
   for (const { id } of state.players) {
-    for (const { kind, targetIds } of availableActions(state, id)) {
-      if (rng() < passivity) {
-        if (rng() < 0.5) actions.push({ playerId: id, kind, targetId: null });
-      } else if (targetIds.length > 0) {
-        actions.push({ playerId: id, kind, targetId: targetIds[Math.floor(rng() * targetIds.length)] });
-      }
+    const options = availableActions(state, id);
+    if (options.length === 0) continue;
+    const { kind, targetIds } = options[Math.floor(rng() * options.length)]; // komissarda iki variant var
+    if (rng() < passivity) {
+      if (rng() < 0.5) actions.push({ playerId: id, kind, targetId: null });
+    } else if (targetIds.length > 0) {
+      actions.push({ playerId: id, kind, targetId: targetIds[Math.floor(rng() * targetIds.length)] });
     }
   }
   return actions;

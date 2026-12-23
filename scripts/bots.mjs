@@ -75,10 +75,9 @@ async function act(bot, { phaseId, phase, actions, ready }) {
   bot.actedIn = phaseId;
   await wait(between(1_000, 8_000));
   if (isStopping || !bot.active) return;
-  for (const { kind, targetIds } of actions) {
-    const targetId = targetIds.length === 0 || Math.random() < NONE_CHANCE ? null : pick(targetIds);
-    await send(bot, "POST", "/action", { phaseId, kind, targetId });
-  }
+  const { kind, targetIds } = pick(actions); // komissar ya yoxlayır, ya vurur
+  const targetId = targetIds.length === 0 || Math.random() < NONE_CHANCE ? null : pick(targetIds);
+  await send(bot, "POST", "/action", { phaseId, kind, targetId });
   if (phase === "night") {
     await wait(between(500, 3_000));
     await send(bot, "POST", "/action", { phaseId, kind: "ready", targetId: null });
@@ -158,9 +157,9 @@ async function main() {
   log(`Otaq ${code}: ${bots.length} bot girdi`);
 
   if (host) {
-    // Sınaq qısa olsun deyə müzakirə ən az vaxtdadır.
+    // Sınaq qısa olsun deyə səsvermə ən az vaxtdadır.
     const { settings } = await send(host, "GET", "/state");
-    await send(host, "PATCH", "/settings", { ...settings, discussionSeconds: 120 });
+    await send(host, "PATCH", "/settings", { ...settings, votingSeconds: 60 });
     await send(host, "POST", "/start");
   }
   await Promise.all(bots.map(play));

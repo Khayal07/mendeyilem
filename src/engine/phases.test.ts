@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Phase, Role, RoomSettings } from "../shared/types";
-import { advancePhase, phaseSeconds, removePlayer } from "./phases";
+import { advancePhase, isPhaseComplete, phaseSeconds, removePlayer } from "./phases";
 import type { Action, GameState, Rng } from "./types";
 
 // Hər rolun id-si öz adıdır.
@@ -103,6 +103,25 @@ describe("advancePhase", () => {
   });
 });
 
+describe("isPhaseComplete", () => {
+  const everyone = ROLES.map(([id]) => id);
+  const ready = (ids: string[]): Action[] => ids.map((playerId) => ({ playerId, kind: "ready", targetId: null }));
+  const abstain = (ids: string[]): Action[] => ids.map((playerId) => ({ playerId, kind: "vote", targetId: null }));
+
+  test("gecə hamı hazır olanda, səsvermə hamı səs verəndə tamamlanır", () => {
+    expect(isPhaseComplete(game("night"), ready(everyone))).toBe(true);
+    expect(isPhaseComplete(game("night"), ready(everyone.slice(1)))).toBe(false);
+    expect(isPhaseComplete(game("voting"), abstain(everyone))).toBe(true);
+    expect(isPhaseComplete(game("voting"), abstain(everyone.slice(1)))).toBe(false);
+  });
+
+  test("qalan mərhələlər yalnız vaxtla bitir", () => {
+    for (const phase of ["role_reveal", "morning", "discussion", "vote_result", "finished"] as const) {
+      expect(isPhaseComplete(game(phase), [...ready(everyone), ...abstain(everyone)])).toBe(false);
+    }
+  });
+});
+
 describe("removePlayer", () => {
   test.each(["role_reveal", "night", "morning", "discussion", "voting", "vote_result"] as const)(
     "%s: çıxan ölü sayılır, qalib yoxdursa, mərhələ dəyişmir", (phase) => {
@@ -162,23 +181,23 @@ test("qalib bilinməyən yerdə yoxlanılmır: müzakirə və gecə öz-özünə
 });
 
 describe("phaseSeconds", () => {
-  const settings = (discussionSeconds: 120 | 180 | 300): RoomSettings => ({
+  const settings = (votingSeconds: 60 | 120 | 180): RoomSettings => ({
     mode: "online",
     revealRoleOnDeath: true,
     mafiaCount: "auto",
     roles: { doctor: true, don: true, mistress: true, maniac: true },
-    discussionSeconds,
+    votingSeconds,
     voice: false,
   });
 
   test.each([
     ["role_reveal", 15], ["night", 45], ["morning", 10],
-    ["voting", 30], ["vote_result", 10], ["finished", null],
+    ["discussion", 30], ["vote_result", 10], ["finished", null],
   ] as const)("%s: %s", (phase, seconds) => {
     expect(phaseSeconds(phase, settings(180))).toBe(seconds);
   });
 
-  test.each([120, 180, 300] as const)("müzakirə hostun ayarı ilə %i saniyədir", (seconds) => {
-    expect(phaseSeconds("discussion", settings(seconds))).toBe(seconds);
+  test.each([60, 120, 180] as const)("səsvermə hostun ayarı ilə %i saniyədir", (seconds) => {
+    expect(phaseSeconds("voting", settings(seconds))).toBe(seconds);
   });
 });

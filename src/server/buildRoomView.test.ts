@@ -46,7 +46,7 @@ function gameData({ phase, dead = [], reveal = true }: Setup): RoomData {
     revealRoleOnDeath: reveal,
     mafiaCount: "auto",
     roles: { doctor: true, don: true, mistress: true, maniac: true },
-    discussionSeconds: 180,
+    votingSeconds: 120,
     voice: false,
   };
   const blocked = (playerId: string): StateEvent =>

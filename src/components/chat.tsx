@@ -14,10 +14,15 @@ type ChatProps = {
   meId: string;
   readNotice?: string;
   onSend?: (text: string) => string | undefined | Promise<string | undefined>;
+  // Mərhələ dəyişəndə yarımçıq mesaj itməsin deyə, mətni kənarda saxlamaq olur.
+  draft?: string;
+  onDraft?: (text: string) => void;
 };
 
-export function Chat({ title = "Ümumi chat", messages, meId, readNotice, onSend }: ChatProps) {
-  const [draft, setDraft] = useState("");
+export function Chat({ title = "Ümumi chat", messages, meId, readNotice, onSend, draft: savedDraft, onDraft }: ChatProps) {
+  const [ownDraft, setOwnDraft] = useState("");
+  const draft = savedDraft ?? ownDraft;
+  const setDraft = onDraft ?? setOwnDraft;
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);

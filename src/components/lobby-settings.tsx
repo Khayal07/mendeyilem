@@ -46,13 +46,14 @@ export function LobbySettings({ settings, pending = false, onSave }: {
         </label>
         {draft.mafiaCount !== "auto" && <p className={styles.muted}>Mafiya sayı onlayn oyunçuların üçdə birindən az olmalıdır.</p>}
         <label className={styles.option}>
-          <span>Müzakirə vaxtı</span>
-          <select disabled={pending} value={draft.discussionSeconds} onChange={(event) => setDraft({
-            ...draft, discussionSeconds: Number(event.target.value) as 120 | 180 | 300,
+          <span>Səsvermə vaxtı</span>
+          <select disabled={pending} value={draft.votingSeconds} onChange={(event) => setDraft({
+            ...draft, votingSeconds: Number(event.target.value) as 60 | 120 | 180,
           })}>
-            {[120, 180, 300].map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} dəqiqə</option>)}
+            {[60, 120, 180].map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} dəqiqə</option>)}
           </select>
         </label>
+        <p className={styles.muted}>Əvvəl 30 saniyə müzakirə olur. Hamı səs verəndə səsvermə vaxtından tez bitir.</p>
       </div>
       <fieldset className={styles.settingGroup} disabled={pending}>
         <legend>Xüsusi rollar</legend>

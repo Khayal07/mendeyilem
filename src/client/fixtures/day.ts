@@ -33,7 +33,7 @@ export function makeDiscussionRoom(viewer: DayViewer = "alive"): ActiveRoom {
     canWriteTo: viewer === "alive" ? ["all"] : viewer === "dead" ? ["dead"] : [],
     game: {
       ...room.game, phase: "discussion", phaseId: "preview-discussion-1",
-      phaseEndsAt: new Date(Date.parse(ts) + 134_000).toISOString(), events: [],
+      phaseEndsAt: new Date(Date.parse(ts) + 24_000).toISOString(), events: [],
     },
   };
 }
@@ -50,12 +50,12 @@ const sampleBallots: Ballot[] = [
 export function makeVotingRoom(viewer: DayViewer = "alive", selected = false, expired = false): ActiveRoom {
   const room = makeDiscussionRoom(viewer);
   const chosen = viewer === "alive" && selected;
-  const votes = sampleBallots.filter((ballot) => viewer !== "dead" || ballot.voterId !== "p6");
+  const votes = sampleBallots.filter((ballot) => ballot.voterId !== "p6"); // hələ səs verməyib
   return {
     ...room,
     game: {
       ...room.game, phase: "voting", phaseId: "preview-voting-1",
-      phaseEndsAt: new Date(Date.parse(room.serverTime) + (expired ? 0 : 30_000)).toISOString(),
+      phaseEndsAt: new Date(Date.parse(room.serverTime) + (expired ? 0 : 95_000)).toISOString(),
       actions: viewer === "alive" ? [{
         kind: "vote", targetIds: ["p1", "p2", "p3", "p4", "p5", "p6"], chosen, chosenId: chosen ? "p3" : null,
       }] : [],

@@ -20,12 +20,12 @@ export const roleCards = {
   },
   commissar: {
     name: "Komissar", side: "Şəhər tərəfi",
-    description: "Hər gecə bir nəfəri yoxla. Səhər onun mafiya, manyak və ya təmiz olduğunu öyrənəcəksən.",
-    note: "Birinci gecə də yoxlama apara bilərsən.",
+    description: "Hər gecə bir nəfəri ya yoxla, ya da vur. Yoxlasan, səhər onun mafiya, manyak və ya təmiz olduğunu öyrənəcəksən.",
+    note: "Vurduğun adam günahsız da ola bilər. Birinci gecə yalnız yoxlaya bilərsən.",
   },
   doctor: {
     name: "Həkim", side: "Şəhər tərəfi",
-    description: "Bir nəfəri həmin gecə həm mafiyadan, həm manyakdan qoru. Özünü yalnız bir dəfə seçə bilərsən.",
+    description: "Bir nəfəri həmin gecə mafiyadan, manyakdan və komissarın gülləsindən qoru. Özünü yalnız bir dəfə seçə bilərsən.",
     note: "Eyni adamı ardıcıl iki gecə seçə bilməzsən. İlk gecə yalnız şübhələndiyin adamı seç.",
   },
   mistress: {
@@ -43,6 +43,7 @@ export const roleCards = {
 const questions = {
   mafia_kill: "Kimi seçirsən?",
   commissar_check: "Kimi yoxlayırsan?",
+  commissar_kill: "Kimi vurursan?",
   doctor_save: "Kimi qoruyursan?",
   mistress_block: "Kimi bloklayırsan?",
   maniac_kill: "Kimi seçirsən?",
@@ -55,8 +56,24 @@ export type NightCommand =
   | { phaseId: string; kind: NightKind; targetId: string | null }
   | { phaseId: string; kind: "ready"; targetId: null };
 
-export function nightSelection(game: GameView): NightSelection | undefined {
-  return game.actions.find((action): action is NightSelection => Object.hasOwn(questions, action.kind));
+// Yalnız komissarın iki hərəkəti var, biri seçilir.
+const modeNames: Partial<Record<NightKind, string>> = { commissar_check: "Yoxla", commissar_kill: "Vur" };
+
+export function nightSelections(game: GameView): NightSelection[] {
+  return game.actions.filter((action): action is NightSelection => Object.hasOwn(questions, action.kind));
+}
+
+export function nightModeName(action: NightSelection) {
+  return modeNames[action.kind] ?? nightQuestion(action);
+}
+
+// Qeydə alınan seçim. Seçim yoxdursa, undefined.
+export function nightChoiceText(selections: readonly NightSelection[], players: readonly PlayerView[]) {
+  const chosen = selections.find((action) => action.chosen);
+  if (!chosen) return undefined;
+  if (chosen.chosenId === null) return "Heç kim";
+  const name = players.find((player) => player.id === chosen.chosenId)?.name ?? "Oyunçu";
+  return selections.length > 1 ? `${nightModeName(chosen)}: ${name}` : name;
 }
 
 export function nightQuestion(action: NightSelection) {

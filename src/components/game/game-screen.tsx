@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Channel } from "@/shared/types";
 import type { ActiveRoom, NightCommand } from "@/client/game-view";
 import type { VoteCommand } from "@/client/day-view";
@@ -23,6 +24,7 @@ export function GameScreen({ room, observedAt, initialPanel, onAction, onSend, o
 }) {
   const { id, phase, phaseId, phaseEndsAt } = room.game;
   const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt, observedAt);
+  const [draft, setDraft] = useState(""); // müzakirədən səsverməyə keçəndə yazılan mesaj qalır
   const key = `${room.code}:${room.meId}:${id}:${phaseId}`;
 
   switch (phase) {
@@ -30,9 +32,11 @@ export function GameScreen({ room, observedAt, initialPanel, onAction, onSend, o
     case "night": return <NightView key={key} room={room} seconds={seconds} onAction={onAction} onSend={onSend}
       initialPanel={initialPanel === "chat" || initialPanel === "hidden" ? initialPanel : "choice"} />;
     case "morning": return <MorningView key={key} room={room} seconds={seconds} initiallyPersonal={initialPanel === "personal"} />;
-    case "discussion": return <DiscussionView key={key} room={room} seconds={seconds} initialPlayers={initialPanel === "players"} onSend={onSend} />;
+    case "discussion": return <DiscussionView key={key} room={room} seconds={seconds} initialPlayers={initialPanel === "players"}
+      onSend={onSend} draft={draft} onDraft={setDraft} />;
     case "voting": return <VotingView key={key} room={room} seconds={seconds}
-      initialPanel={initialPanel === "ballots" || initialPanel === "vote-chat" ? initialPanel : undefined} onVote={onAction} onSend={onSend} />;
+      initialPanel={initialPanel === "ballots" || initialPanel === "vote-chat" ? initialPanel : undefined}
+      onVote={onAction} onSend={onSend} draft={draft} onDraft={setDraft} />;
     case "vote_result": return <VoteResultView key={key} room={room} seconds={seconds} initiallyBallots={initialPanel === "ballots"} />;
     case "finished": return <FinishedView key={key} room={room} initiallyChat={initialPanel === "chat"} onSend={onSend}
       onReturnLobby={onReturnLobby} onLeave={onLeave} />;
