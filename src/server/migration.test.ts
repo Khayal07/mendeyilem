@@ -1,40 +1,19 @@
-import { readFileSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { createTestDb } from "./testDb";
 
-const MIGRATION = readFileSync("supabase/migrations/0001_init.sql", "utf8");
 const TABLES = ["rooms", "players", "games", "actions", "messages"];
 const FUNCTIONS = [
   "submit_action", "commit_game", "create_room", "join_room", "start_game", "leave_room",
+  "read_room", "post_message",
 ];
-
-// Supabase-in rolları. autoExpose: yeni obyektlərə avtomatik icazə ayarı.
-async function createDb(autoExpose: boolean): Promise<PGlite> {
-  const db = await PGlite.create();
-  await db.exec(`
-    create role anon;
-    create role authenticated;
-    create role service_role bypassrls;
-    grant usage on schema public to anon, authenticated, service_role;
-  `);
-  if (autoExpose) {
-    await db.exec(`
-      alter default privileges in schema public
-        grant all on tables to anon, authenticated, service_role;
-      alter default privileges in schema public
-        grant execute on functions to anon, authenticated, service_role;
-    `);
-  }
-  await db.exec(MIGRATION);
-  return db;
-}
 
 describe.each([
   ["avtomatik icazə söndürülüb", false],
   ["avtomatik icazə açıqdır", true],
 ])("icazələr: %s", (_, autoExpose) => {
   let db: PGlite;
-  beforeAll(async () => { db = await createDb(autoExpose); }, 30_000);
+  beforeAll(async () => { db = await createTestDb(autoExpose); }, 30_000);
   afterAll(() => db.close());
 
   const tablePrivileges = async (role: string) => {
@@ -94,7 +73,7 @@ describe("atomik yazılar", () => {
   let host: string;
   let roomCount = 0;
 
-  beforeAll(async () => { db = await createDb(false); }, 30_000);
+  beforeAll(async () => { db = await createTestDb(false); }, 30_000);
   afterAll(() => db.close());
 
   const uuid = () => crypto.randomUUID();
@@ -371,6 +350,142 @@ describe("atomik yazılar", () => {
       const after = await game(id);
       expect(after.phase_ends_at).toBeNull();
       expect(await call("submit_action", id, after.phase_id, host, "vote", null)).toBe(false);
+    });
+  });
+
+  describe("read_room", () => {
+    type Snapshot = {
+      status: string; now: string; playerId: string;
+      room: Record<string, unknown>; players: Record<string, unknown>[];
+      game: Record<string, unknown> | null; actions: unknown[];
+      messages: { id: number; channel: string; text: string }[];
+    };
+    let token: string;
+    let nigar: string;
+    const read = (after: number | null = 0, tokenHash: string | null = token, roomCode = code) =>
+      call<Snapshot>("read_room", roomCode, tokenHash, after);
+
+    beforeEach(async () => {
+      token = uuid();
+      nigar = uuid();
+      expect(await call("join_room", code, nigar, "Nigar", token)).toBe("OK");
+    });
+
+    test("lobbidə otaq, oyunçular və bazanın vaxtı gəlir, token hash-i gəlmir", async () => {
+      const { id, version } = await room();
+      const snapshot = await read();
+      expect(snapshot).toMatchObject({
+        status: "OK", playerId: nigar, game: null, actions: [], messages: [],
+        room: { id, code, hostId: host, version, settings: { mode: "online" } },
+      });
+      expect(snapshot.players.map((p) => p.name)).toEqual(["Host", "Nigar"]);
+      expect(Object.keys(snapshot.players[0]).sort()).toEqual(["id", "lastSeenAt", "leftAt", "name"]);
+      expect(Math.abs(Date.parse(snapshot.now) - Date.now())).toBeLessThan(5_000);
+      expect(JSON.stringify(snapshot)).not.toContain(token);
+    });
+
+    test("olmayan və 24 saat istifadə olunmayan otaq", async () => {
+      expect(await read(0, token, "YOXDUR")).toEqual({ status: "NOT_FOUND" });
+      await db.query("update public.rooms set last_active_at = now() - interval '24 hours 1 minute' where code = $1", [code]);
+      expect(await read()).toEqual({ status: "NOT_FOUND" });
+    });
+
+    test("yad token, başqa otağın tokeni və çıxanın tokeni yaramır", async () => {
+      const unauthorized = { status: "UNAUTHORIZED" };
+      expect(await read(0, uuid())).toEqual(unauthorized);
+      expect(await read(0, null)).toEqual(unauthorized);
+      const otherCode = `Y${roomCount}`;
+      await createRoom(otherCode);
+      expect(await read(0, token, otherCode)).toEqual(unauthorized);
+      const { id, version } = await room();
+      await call("leave_room", id, version, nigar, host, null, null);
+      expect(await read()).toEqual(unauthorized);
+    });
+
+    test("last_seen_at 10 saniyədən, last_active_at 1 dəqiqədən tez-tez yazılmır", async () => {
+      const age = async (seen: string, active: string) => {
+        await db.query("update public.players set last_seen_at = now() - $2::interval where id = $1", [nigar, seen]);
+        await db.query("update public.rooms set last_active_at = now() - $2::interval where code = $1", [code, active]);
+        await read();
+        const { rows } = await db.query<{ seen: boolean; active: boolean }>(`
+          select p.last_seen_at > now() - interval '2 seconds' as seen,
+                 r.last_active_at > now() - interval '2 seconds' as active
+            from public.players p join public.rooms r on r.id = p.room_id where p.id = $1`, [nigar]);
+        return rows[0];
+      };
+      expect(await age("9 seconds", "59 seconds")).toEqual({ seen: false, active: false });
+      expect(await age("11 seconds", "61 seconds")).toEqual({ seen: true, active: true });
+      const { rows } = await db.query<{ version: number }>("select version from public.rooms where code = $1", [code]);
+      expect(rows[0].version).toBe(1); // yalnız giriş artırıb
+    });
+
+    test("oyun və yalnız hazırkı mərhələnin seçimləri gəlir", async () => {
+      const first = await startGame({ phase: "night" });
+      await call("submit_action", first.id, first.phase_id, host, "suspect", nigar);
+      await call("commit_game", first.id, first.version + 1, { phase: "voting" }, 30);
+      const current = await game(first.id);
+      await call("submit_action", first.id, current.phase_id, nigar, "vote", null);
+      const snapshot = await read();
+      expect(snapshot.game).toMatchObject({
+        id: first.id, phaseId: current.phase_id, version: current.version + 1, state: { phase: "voting" },
+      });
+      expect(Date.parse(snapshot.game!.phaseEndsAt as string)).toBe(current.phase_ends_at!.getTime());
+      expect(snapshot.actions).toEqual([{ playerId: nigar, kind: "vote", targetId: null }]);
+    });
+
+    test("hər kanalın son 100 mesajı ayrıca gəlir, köhnə oyun və lobbi qarışmır", async () => {
+      const insert = async (gameId: string | null, channel: string, count: number) => db.query(`
+        insert into public.messages (room_id, game_id, channel, player_id, text)
+        select r.id, $2, $3, $4, $3 || n from public.rooms r, generate_series(1, $5::int) n where r.code = $1`,
+        [code, gameId, channel, nigar, count]);
+      await insert(null, "all", 3);
+      expect((await read()).messages.map((m) => m.text)).toEqual(["all1", "all2", "all3"]);
+
+      const { id } = await startGame();
+      await insert(id, "all", 120);
+      await insert(id, "mafia", 150);
+      await insert(id, "dead", 2);
+      const { messages } = await read();
+      const texts = (channel: string) => messages.filter((m) => m.channel === channel).map((m) => m.text);
+      expect(texts("all")).toHaveLength(100);
+      expect(texts("all").at(0)).toBe("all21");
+      expect(texts("mafia")).toHaveLength(100);
+      expect(texts("dead")).toEqual(["dead1", "dead2"]);
+      expect(messages.map((m) => m.id)).toEqual(messages.map((m) => m.id).sort((a, b) => a - b));
+
+      const last = messages.at(-1)!.id;
+      expect((await read(last)).messages).toEqual([]);
+      expect((await read(last - 1)).messages.map((m) => m.id)).toEqual([last]);
+      expect((await read(null)).messages).toEqual([]);
+    });
+  });
+
+  describe("post_message", () => {
+    const post = async (playerId: string, text: string, gameId: string | null = null) =>
+      call<string>("post_message", (await room()).id, gameId, playerId, "all", text);
+
+    test("saniyədə 1 mesaj, hədd hər oyunçu üçün ayrıcadır", async () => {
+      const nigar = uuid();
+      await join("Nigar", nigar);
+      expect(await post(host, "bir")).toBe("OK");
+      expect(await post(host, "iki")).toBe("TOO_FAST");
+      expect(await post(nigar, "üç")).toBe("OK");
+      await db.query("update public.messages set created_at = created_at - interval '1 second' where player_id = $1", [host]);
+      expect(await post(host, "dörd")).toBe("OK");
+      const rows = await asServer<{ text: string }>(
+        "select text from public.messages where room_id = $1 order by id", [(await room()).id]);
+      expect(rows.map((r) => r.text)).toEqual(["bir", "üç", "dörd"]);
+    });
+
+    // İki qoşulma burada sınana bilmir, ona görə kilidin özü yoxlanır: tranzaksiya
+    // bitənə qədər otağın sətri "for update" ilə tutulmuş qalmalıdır.
+    test("otağın sətri for update ilə tutulur ki, id sırası yazılma sırası olsun", async () => {
+      const { rows } = await db.query<{ body: string }>(
+        "select prosrc as body from pg_proc where proname = 'post_message'");
+      const body = rows[0].body.replace(/--.*$/gm, "").replace(/\s+/g, " ");
+      const lock = body.search(/from public\.rooms where id = p_room for update;/);
+      expect(lock).toBeGreaterThan(-1);
+      expect(lock).toBeLessThan(body.indexOf("insert into public.messages"));
     });
   });
 
