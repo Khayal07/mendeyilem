@@ -11,7 +11,7 @@ export function GameFrame({ room, seconds, title, actions, variant = "normal", c
   const { phase, round } = room.game;
   const roundLabel = phase === "finished" ? "OYUN BİTDİ" : round <= 2 ? `${round}-ci raund` : `Raund ${round}`;
   const duration = phase === "finished" ? undefined
-    : phase === "discussion" ? room.settings.discussionSeconds : PHASE_SECONDS[phase];
+    : phase === "voting" ? room.settings.votingSeconds : PHASE_SECONDS[phase];
   const announcement = variant === "morning" || variant === "announcement";
   const mini = announcement || variant === "hidden";
 

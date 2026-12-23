@@ -39,6 +39,7 @@ const screens = [
   ...roles.map((role) => [`night-${role}`, `Gecə · ${roleCards[role].name}`, game({ phase: "night", role })] as const),
   ["night-first", "İlk gecə · şübhə", game({ phase: "night", role: "don", round: 1 })],
   ["night-selected", "Gecə · seçim", game({ phase: "night", selected: true })],
+  ["night-shoot", "Gecə · komissar vurur", game({ phase: "night", shooting: true })],
   ["night-ready", "Gecə · seçim kilidləndi", game({ phase: "night", selected: true, ready: true })],
   ["night-hidden", "Gecə · gizli ekran", game({ phase: "night", selected: true }, "hidden")],
   ["night-team-chat", "Gecə · komanda chatı", game({ phase: "night", role: "mafia" }, "chat")],

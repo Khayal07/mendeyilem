@@ -5,8 +5,8 @@ import styles from "@/components/entry.module.css";
 const rules = [
   ["Otağa qoşul", "5–20 nəfər oynaya bilər. Başlamaq üçün ən azı 5 nəfər onlayn olmalıdır."],
   ["Rolunu gizli saxla", "İlk gecə qətl olmur. Gecə bir seçim et. «Hazıram» seçimini kilidləyir."],
-  ["Danış və səs ver", "Gündüz şübhələrini bölüş. Səslər bərabərdirsə, «Heç kim» öndədirsə və ya səs verilməyibsə, heç kim asılmır."],
-  ["Şəhəri qoru", "Şəhər qalib gəlmək üçün mafiyanı və manyakı tapmalıdır. Manyak tək oynayır."],
+  ["Danış və səs ver", "Əvvəl 30 saniyə müzakirə edin. Sonra səsvermə açılır, söhbət davam edir. Hamı səs verən kimi nəticə açılır. Səslər bərabərdirsə və ya «Heç kim» öndədirsə, heç kim asılmır."],
+  ["Şəhəri qoru", "Şəhər qalib gəlmək üçün mafiyanı və manyakı tapmalıdır. Komissar hər gecə bir nəfəri ya yoxlayır, ya vurur. Manyak tək oynayır."],
 ];
 
 export default function RulesPage() {

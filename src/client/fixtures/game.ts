@@ -1,6 +1,6 @@
 import type { AvailableAction, Channel, ChatMessage, GameEvent, GameView, PlayerView, Role } from "@/shared/types";
 import { MESSAGE_MAX_LENGTH } from "../../shared/api";
-import { isMafia, nightSelection, type ActiveRoom, type NightCommand } from "../game-view";
+import { isMafia, nightSelections, type ActiveRoom, type NightCommand } from "../game-view";
 import { DEMO_CODE, defaultSettings } from "./rooms";
 
 type GamePhase = "role_reveal" | "night" | "morning";
@@ -10,6 +10,7 @@ type FixtureOptions = {
   viewer?: "alive" | "dead" | "spectator";
   round?: number;
   selected?: boolean;
+  shooting?: boolean; // komissar vurmağı seçib
   ready?: boolean;
   crowded?: boolean;
   deaths?: "one" | "two";
@@ -29,7 +30,7 @@ function message(id: number, channel: Channel, playerId: string, name: string, t
 }
 
 export function makeGameRoom({
-  phase, role = "commissar", viewer = "alive", round = 2, selected = false, ready = false, crowded = false, deaths, personal,
+  phase, role = "commissar", viewer = "alive", round = 2, selected = false, shooting = false, ready = false, crowded = false, deaths, personal,
 }: FixtureOptions): ActiveRoom {
   const meId = "p0";
   const mafia = viewer === "alive" && isMafia(role);
@@ -60,7 +61,10 @@ export function makeGameRoom({
   const game: GameView = {
     id: "preview-game", phaseId: `preview-${phase}-${round}`, phase, round, myRole,
     phaseEndsAt: new Date(Date.parse(sampleTime) + duration * 1000).toISOString(),
-    actions: phase === "night" && viewer === "alive" ? [{ kind, targetIds, chosen: selected, chosenId: selected ? "p3" : null }] : [],
+    actions: phase === "night" && viewer === "alive" ? [
+      { kind, targetIds, chosen: selected, chosenId: selected ? "p3" : null },
+      ...(role === "commissar" && round > 1 ? [{ kind: "commissar_kill" as const, targetIds, chosen: shooting, chosenId: shooting ? "p6" : null }] : []),
+    ] : [],
     ready, votes: [], mafiaVotes: mafia && kind === "mafia_kill" && phase === "night" ? [{ voterId: "p2", targetId: "p1" }] : [],
     events, winner: null,
   };
@@ -84,10 +88,11 @@ type GameResult = { room: ActiveRoom; error?: never } | { room?: never; error: s
 export function applyNightFixture(room: ActiveRoom, command: NightCommand): GameResult {
   const game = room.game;
   if (game.phase !== "night" || command.phaseId !== game.phaseId || game.ready) return { error: "Gecə seçimi artıq bağlıdır." };
-  const action = nightSelection(game);
-  if (!action) return { error: "Bu gecə seçim edə bilməzsən." };
+  const selections = nightSelections(game);
+  if (!selections.length) return { error: "Bu gecə seçim edə bilməzsən." };
   if (command.kind === "ready") return { room: { ...room, game: { ...game, ready: true } } };
-  if (command.kind !== action.kind || command.targetId !== null && !action.targetIds.includes(command.targetId)) {
+  const action = selections.find((item) => item.kind === command.kind);
+  if (!action || command.targetId !== null && !action.targetIds.includes(command.targetId)) {
     return { error: "Bu hədəfi seçə bilməzsən." };
   }
   const mafiaVotes = command.kind === "mafia_kill"
@@ -95,7 +100,8 @@ export function applyNightFixture(room: ActiveRoom, command: NightCommand): Game
     : game.mafiaVotes;
   return { room: { ...room, game: {
     ...game, mafiaVotes,
-    actions: game.actions.map((item) => item.kind === command.kind ? { ...item, chosen: true, chosenId: command.targetId } : item),
+    actions: game.actions.map((item) => item.kind === command.kind
+      ? { ...item, chosen: true, chosenId: command.targetId } : { ...item, chosen: false, chosenId: null }),
   } } };
 }
 

@@ -9,7 +9,9 @@ import styles from "./day.module.css";
 
 export type DaySend = (channel: Channel, text: string) => string | undefined | Promise<string | undefined>;
 
-export function DayChat({ room, onSend }: { room: ActiveRoom; onSend?: DaySend }) {
+export type DayDraft = { draft?: string; onDraft?: (text: string) => void };
+
+export function DayChat({ room, onSend, draft, onDraft }: { room: ActiveRoom; onSend?: DaySend } & DayDraft) {
   const canReadDead = room.game.phase !== "finished" && room.players.some((player) =>
     player.id === room.meId && player.status === "dead");
   const [showGeneral, setShowGeneral] = useState(false);
@@ -25,7 +27,7 @@ export function DayChat({ room, onSend }: { room: ActiveRoom; onSend?: DaySend }
       <Chat key={channel} title={channel === "dead" ? "Ölülərin chatı" : "Ümumi chat"} meId={room.meId}
         messages={room.messages.filter((message) => message.channel === channel)}
         readNotice={channel === "dead" ? "Bu söhbəti yalnız ölənlər oxuya bilər." : "Bu söhbəti hamı oxuya bilər."}
-        onSend={writable ? (text) => onSend?.(channel, text) : undefined} />
+        onSend={writable ? (text) => onSend?.(channel, text) : undefined} draft={draft} onDraft={onDraft} />
     </div>
   );
 }

@@ -16,7 +16,8 @@
 .primary { background: var(--accent); color: var(--on-accent); }
 .primary:hover:not(:disabled) { background: #ffd4a4; }
 .secondary { background: var(--surface); border-color: var(--border); }
-.secondary:hover:not(:disabled), .quiet:hover:not(:disabled) { background: var(--raised); }
+/* Telefonda toxunuşdan sonra hover qalır, seçilmiş düymənin yazısı itməsin. */
+.secondary:hover:not(:disabled, [aria-pressed="true"], [aria-current]), .quiet:hover:not(:disabled) { background: var(--raised); }
 .quiet { min-height: 44px; padding: 8px 15px; background: #101d20; border-color: var(--border); border-radius: 24px; font-size: 14px; }
 .danger { background: #492528; border-color: #885257; color: #ffe1da; }
 .danger:hover:not(:disabled) { background: #623034; }
