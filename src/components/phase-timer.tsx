@@ -1,24 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { phaseSeconds, timerText } from "../client/phase-clock";
+import { phaseRemainingMs, phaseSeconds, timerText } from "../client/phase-clock";
 import styles from "./ui.module.css";
 
-export function usePhaseSeconds(serverTime: string, endsAt: string | null) {
-  const [tick, setTick] = useState<{ serverTime: string; endsAt: string | null; seconds: number | null }>();
+export function usePhaseSeconds(serverTime: string, endsAt: string | null, observedAt?: number) {
+  const [tick, setTick] = useState<{
+    serverTime: string; endsAt: string | null; observedAt?: number; seconds: number | null;
+  }>();
 
   useEffect(() => {
-    const started = performance.now();
+    const started = observedAt ?? performance.now();
     let timer: ReturnType<typeof setTimeout>;
 
     function update() {
       clearTimeout(timer);
       const elapsed = performance.now() - started;
       const seconds = phaseSeconds(serverTime, endsAt, elapsed);
-      setTick({ serverTime, endsAt, seconds });
+      setTick({ serverTime, endsAt, observedAt, seconds });
       if (seconds) {
-        const remaining = Date.parse(endsAt!) - Date.parse(serverTime) - elapsed;
-        timer = setTimeout(update, Math.max(1, remaining - (seconds - 1) * 1000));
+        const remaining = phaseRemainingMs(serverTime, endsAt, elapsed);
+        if (remaining !== null) timer = setTimeout(update, Math.max(1, remaining - (seconds - 1) * 1000));
       }
     }
 
@@ -28,9 +30,10 @@ export function usePhaseSeconds(serverTime: string, endsAt: string | null) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [serverTime, endsAt]);
+  }, [serverTime, endsAt, observedAt]);
 
-  return tick?.serverTime === serverTime && tick.endsAt === endsAt ? tick.seconds : phaseSeconds(serverTime, endsAt);
+  return tick?.serverTime === serverTime && tick.endsAt === endsAt && tick.observedAt === observedAt
+    ? tick.seconds : phaseSeconds(serverTime, endsAt);
 }
 
 export function TimerValue({ seconds }: { seconds: number | null }) {

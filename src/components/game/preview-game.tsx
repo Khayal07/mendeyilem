@@ -12,7 +12,7 @@ export function PreviewGame({ fixture, panel }: { fixture: ActiveRoom; panel?: G
   const [room, setRoom] = useState(fixture);
   return <GameScreen room={room} initialPanel={panel}
     onReturnLobby={() => { router.push("/preview?ekran=host"); return undefined; }}
-    onLeave={() => router.push("/preview?ekran=home")}
+    onLeave={() => { router.push("/preview?ekran=home"); return undefined; }}
     onAction={(command) => {
       const result = command.kind === "vote" ? applyVoteFixture(room, command) : applyNightFixture(room, command);
       if (result.room) setRoom(result.room);

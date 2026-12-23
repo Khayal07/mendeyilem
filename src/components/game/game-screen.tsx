@@ -14,15 +14,15 @@ import { FinishedView } from "./finished-view";
 
 export type GamePanel = NightPanel | VotePanel | "role" | "personal" | "players";
 
-export function GameScreen({ room, initialPanel, onAction, onSend, onReturnLobby, onLeave }: {
-  room: ActiveRoom; initialPanel?: GamePanel;
+export function GameScreen({ room, observedAt, initialPanel, onAction, onSend, onReturnLobby, onLeave }: {
+  room: ActiveRoom; observedAt?: number; initialPanel?: GamePanel;
   onAction?: (command: NightCommand | VoteCommand) => GameFeedback;
   onSend?: (channel: Channel, text: string) => GameFeedback;
   onReturnLobby?: () => GameFeedback;
-  onLeave?: () => void;
+  onLeave?: () => GameFeedback;
 }) {
   const { id, phase, phaseId, phaseEndsAt } = room.game;
-  const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt);
+  const seconds = usePhaseSeconds(room.serverTime, phaseEndsAt, observedAt);
   const key = `${room.code}:${room.meId}:${id}:${phaseId}`;
 
   switch (phase) {
