@@ -1,0 +1,30 @@
+.options, .settingGroup { display: grid; gap: 11px; min-width: 0; }
+.settingGroup { border: 0; padding: 0; margin: 0; }
+.settingGroup legend { padding: 0; margin-bottom: 9px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.option, .role { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border-radius: 10px; background: var(--surface); font-size: 14px; }
+.option { justify-content: space-between; }
+.option select { max-width: 51%; min-height: 44px; background: var(--bg); color: var(--accent); border: 1px solid var(--border); border-radius: 8px; padding: 4px 7px; font-size: 14px; }
+.roles, .segment { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.role { cursor: pointer; }
+.role input { accent-color: var(--accent); width: 17px; height: 17px; }
+.segment label { position: relative; cursor: pointer; }
+.segment input { position: absolute; opacity: 0; }
+.segment span { display: grid; place-items: center; min-height: 47px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; }
+.segment :checked + span { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.segment :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+.muted { color: var(--muted); font-size: 14px; }
+.options .muted { margin-block: 4px; }
+@media (max-width: 799px) {
+  .options { flex: 1; gap: 15px; align-content: start; grid-template-rows: auto auto auto auto 1fr; }
+  .options > button { align-self: end; min-height: 56px; }
+  .options > .muted { margin-top: 15px; }
+  .settingGroup legend { color: var(--accent); font-size: 13px; }
+  .segment :checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .option { min-height: 52px; font-size: 15px; padding: 3px 15px; font-weight: 600; }
+  .option select { appearance: none; padding: 5px 0 5px 12px; text-align: right; font-weight: 600; background: transparent; border: 0; }
+  .settingGroup:has(.roles) { margin-top: 16px; }
+  .role { position: relative; justify-content: center; text-align: center; border: 1px solid var(--border); font-weight: 600; }
+  .role input { position: absolute; opacity: 0; }
+  .role input:checked + span { color: var(--accent); }
+  .role:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+}

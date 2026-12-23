@@ -1,0 +1,17 @@
+.players { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.heading { display: none; }
+.players .remove { color: var(--muted); background: transparent; border: 0; font-size: 14px; }
+.players .remove:hover { background: var(--raised); }
+@media (max-width: 799px) {
+  .roster .players { gap: 4px; }
+  .roster .players > li { min-height: 45px; padding: 5px 15px; }
+  .players > li strong { font-size: 17px; }
+  .players > li > span:last-child { font-size: 14px; }
+}
+@media (min-width: 800px) {
+  .heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .heading h2 { font-size: 26px; }
+  .heading span { color: var(--muted); font: 13px var(--mono); }
+  .roster { padding: 18px; border-radius: 16px; border: 1px solid #34484c; background: #101e23; }
+  .roster .players { margin-top: 16px; }
+}
