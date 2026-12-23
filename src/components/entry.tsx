@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ButtonLink, Field } from "./ui";
 import { isRoomCode, normalizeCode } from "@/client/room-code";
@@ -29,17 +29,34 @@ export function EntryFrame({ title, description, back = "/", variant = "form", c
 }
 
 export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
-  roomCode?: string; initialError?: string; initialName?: string; onJoin?: (name: string) => string | undefined;
+  roomCode?: string; initialError?: string; initialName?: string;
+  onJoin?: (name: string) => string | undefined | Promise<string | undefined>;
 }) {
   const router = useRouter();
   const id = useId();
   const [error, setError] = useState(initialError);
+  const [joining, setJoining] = useState(false);
+  const joinInFlight = useRef(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (joinInFlight.current) return;
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim().replace(/\s+/g, " ").normalize("NFC");
     if (!name) return setError("Adını yaz.");
-    if (onJoin) return setError(onJoin(name));
+    if (onJoin) {
+      joinInFlight.current = true;
+      setJoining(true);
+      setError(undefined);
+      try {
+        setError(await onJoin(name));
+      } catch {
+        setError("Otağa qoşulmaq alınmadı. Yenidən cəhd et.");
+      } finally {
+        joinInFlight.current = false;
+        setJoining(false);
+      }
+      return;
+    }
     const code = createFixtureLobby(name);
     if (!code) return setError("Otağı saxlamaq üçün brauzerin lokal yaddaşını aktiv et.");
     router.push(`/r/${code}`);
@@ -49,11 +66,11 @@ export function NameEntry({ roomCode, initialError, initialName, onJoin }: {
     <EntryFrame title={roomCode ? "Adını yaz" : "Otaq yarat"} back={roomCode ? "/qosul" : "/"}
       description={roomCode ? `${roomCode} kodlu otağa qoşulursan. Oyun başlayıbsa, tamaşaçı olacaqsan.`
         : "Otağı sən idarə edəcəksən. Dostların səni bu adla görəcək."}>
-      <form className={styles.form} onSubmit={submit}>
+      <form className={styles.form} onSubmit={submit} aria-busy={joining}>
         <Field id={id} name="name" label="Adın" placeholder={roomCode ? "Aysel" : "Kamran"}
-          autoComplete="nickname" maxLength={20} required error={error} defaultValue={initialName}
+          autoComplete="nickname" maxLength={20} required readOnly={joining} error={error} defaultValue={initialName}
           hint="Hesab yaratmağa ehtiyac yoxdur." onChange={() => setError(undefined)} />
-        <Button type="submit">{roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
+        <Button type="submit" disabled={joining}>{joining ? "Qoşuluruq…" : roomCode ? error ? "Başqa ad yaz" : "Otağa qoşul" : "Otağı yarat"}</Button>
       </form>
     </EntryFrame>
   );

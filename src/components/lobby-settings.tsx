@@ -5,13 +5,15 @@ import type { RoomSettings } from "@/shared/types";
 import { Button } from "./ui";
 import styles from "./lobby-settings.module.css";
 
-export function LobbySettings({ settings, onSave }: { settings: RoomSettings; onSave: (settings: RoomSettings) => void }) {
+export function LobbySettings({ settings, pending = false, onSave }: {
+  settings: RoomSettings; pending?: boolean; onSave: (settings: RoomSettings) => void;
+}) {
   const [draft, setDraft] = useState(settings);
   const roleNames = { doctor: "Həkim", don: "Don", mistress: "Məşuqə", maniac: "Manyak" } as const;
 
   return (
-    <form className={styles.options} onSubmit={(event) => { event.preventDefault(); onSave(draft); }}>
-      <fieldset className={styles.settingGroup}>
+    <form className={styles.options} aria-busy={pending} onSubmit={(event) => { event.preventDefault(); if (!pending) onSave(draft); }}>
+      <fieldset className={styles.settingGroup} disabled={pending}>
         <legend>Oyun rejimi</legend>
         <div className={styles.segment}>
           {([["online", "Onlayn"], ["in_person", "Eyni otaqda"]] as const).map(([mode, title]) => (
@@ -26,14 +28,14 @@ export function LobbySettings({ settings, onSave }: { settings: RoomSettings; on
       <div className={styles.settingGroup}>
         <label className={styles.option}>
           <span>Ölənin rolu açılsın</span>
-          <select value={draft.revealRoleOnDeath ? "yes" : "no"}
+          <select disabled={pending} value={draft.revealRoleOnDeath ? "yes" : "no"}
             onChange={(event) => setDraft({ ...draft, revealRoleOnDeath: event.target.value === "yes" })}>
             <option value="yes">Hə</option><option value="no">Yox</option>
           </select>
         </label>
         <label className={styles.option}>
           <span>Mafiya sayı</span>
-          <select value={draft.mafiaCount} onChange={(event) => {
+          <select disabled={pending} value={draft.mafiaCount} onChange={(event) => {
             const value = event.target.value;
             setDraft({ ...draft, mafiaCount: value === "auto" ? value : Number(value) as 1 | 2 | 3 | 4 });
           }}>
@@ -44,14 +46,14 @@ export function LobbySettings({ settings, onSave }: { settings: RoomSettings; on
         {draft.mafiaCount !== "auto" && <p className={styles.muted}>Mafiya sayı onlayn oyunçuların üçdə birindən az olmalıdır.</p>}
         <label className={styles.option}>
           <span>Müzakirə vaxtı</span>
-          <select value={draft.discussionSeconds} onChange={(event) => setDraft({
+          <select disabled={pending} value={draft.discussionSeconds} onChange={(event) => setDraft({
             ...draft, discussionSeconds: Number(event.target.value) as 120 | 180 | 300,
           })}>
             {[120, 180, 300].map((seconds) => <option key={seconds} value={seconds}>{seconds / 60} dəqiqə</option>)}
           </select>
         </label>
       </div>
-      <fieldset className={styles.settingGroup}>
+      <fieldset className={styles.settingGroup} disabled={pending}>
         <legend>Xüsusi rollar</legend>
         <div className={styles.roles}>
           {(Object.keys(roleNames) as Array<keyof typeof roleNames>).map((role) => (
@@ -64,7 +66,7 @@ export function LobbySettings({ settings, onSave }: { settings: RoomSettings; on
         </div>
       </fieldset>
       <p className={styles.muted}>Oyun başlayanda ayarlar kilidlənir.</p>
-      <Button type="submit">Yadda saxla</Button>
+      <Button type="submit" disabled={pending}>{pending ? "Saxlanılır…" : "Yadda saxla"}</Button>
     </form>
   );
 }
