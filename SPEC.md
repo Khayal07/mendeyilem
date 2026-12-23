@@ -35,7 +35,7 @@ Bu fayl oyunun qaydaları və iş planıdır, texniki həll `ARCHITECTURE.md`-d�
 | Ölənin rolu açılsın | Hə / Yox | Hə |
 | Mafiya sayı | Avtomatik / 1-4 | Avtomatik |
 | Həkim, Don, Məşuqə, Manyak | Hər biri ayrıca açıq / bağlı | Açıq |
-| Müzakirə vaxtı | 2 / 3 / 5 dəqiqə | 3 dəqiqə |
+| Səsvermə vaxtı | 1 / 2 / 3 dəqiqə | 2 dəqiqə |
 | Səsli otaq (3-cü mərhələdən) | Açıq / Bağlı, yalnız onlayn rejimdə | Açıq |
 
 - Oyun başlayandan sonra ayarlar dəyişmir.
@@ -50,7 +50,7 @@ Bu fayl oyunun qaydaları və iş planıdır, texniki həll `ARCHITECTURE.md`-d�
 |---|---|---|---|---|
 | Vətəndaş | `citizen` | Şəhər | Yoxdur | Qalan hamı |
 | Mafiya | `mafia` | Mafiya | Birlikdə qurban seçir | Həmişə |
-| Komissar | `commissar` | Şəhər | Bir nəfəri yoxlayır | Həmişə |
+| Komissar | `commissar` | Şəhər | Bir nəfəri ya yoxlayır, ya vurur | Həmişə |
 | Həkim | `doctor` | Şəhər | Bir nəfəri xilas edir | 5+ |
 | Məşuqə | `mistress` | Şəhər | Bir nəfəri bloklayır | 7+ |
 | Manyak | `maniac` | Tək | Bir nəfəri öldürür | 8+ |
@@ -81,11 +81,14 @@ Hər seçimdə "Heç kim" var. Həkimdən başqa heç kim özünü seçə bilmə
 
 ### Komissar
 
-- Gecədə bir nəfəri yoxlayır. Cavab: "Mafiya" (Don da daxil), "Manyak" və ya "Təmiz".
+- Hər gecə ikisindən birini edir: **yoxlayır** və ya **vurur**. "Hazıram" basana qədər dəyişə bilər, yalnız son seçimi sayılır.
+- Yoxlamanın cavabı: "Mafiya" (Don da daxil), "Manyak" və ya "Təmiz".
+- Vurduğu adam ölür, yoxlama cavabı gəlmir. Günahsızı da vura bilər. Güllənin sayına hədd yoxdur.
+- Birinci gecə yalnız yoxlaya bilər.
 
 ### Həkim
 
-- Seçdiyi adam həmin gecə həm mafiyadan, həm manyakdan qorunur.
+- Seçdiyi adam həmin gecə mafiyadan, manyakdan və komissarın gülləsindən qorunur.
 - Eyni adamı iki gecə ardıcıl seçə bilməz. Bloklanmış seçim də sayılır.
 - Özünü oyunda bir dəfə seçə bilər. Həmin gecə bloklansa da, haqqı xərclənir.
 
@@ -115,15 +118,15 @@ Canlı oyunçu çıxanda qalib bilinirsə, oyun başqa mərhələdən də birba�
 | `role_reveal` | 15 san | Hər kəs öz rolunu görür |
 | `night` | Maksimum 45 san | Gecə seçimləri |
 | `morning` | 10 san | Kim öldü elan olunur, komissarın cavabı gəlir |
-| `discussion` | Host ayarı | Müzakirə |
-| `voting` | 30 san | Açıq səsvermə |
+| `discussion` | 30 san | Yalnız müzakirə, səs verilmir |
+| `voting` | Maksimum host ayarı | Açıq səsvermə, müzakirə davam edir |
 | `vote_result` | 10 san | Kim asıldı elan olunur |
 
 ### Birinci gecə
 
 Qətl yoxdur ki, heç kim oynamadan ölməsin.
 
-- Komissar və Məşuqə adi hərəkətini edir.
+- Komissar yoxlayır, Məşuqə bloklayır.
 - Qalan hamı (mafiya, Don, manyak və həkim də) "Kimdən şübhələnirsən?" sualına cavab verir.
 - Həkimin haqqı xərclənmir.
 
@@ -141,19 +144,20 @@ Qətl yoxdur ki, heç kim oynamadan ölməsin.
 1. Məşuqənin bloku
 2. Komissarın yoxlaması
 3. Həkimin seçimi
-4. Mafiyanın və manyakın qətli, eyni anda
+4. Mafiyanın, manyakın və komissarın qətli, eyni anda
 5. Həkimin qoruduğu adam ölənlərdən çıxarılır
 6. Qalib səhər elanından sonra yoxlanılır
 
-- Həmin gecə ölən rolun hərəkəti yenə işləyir. Mafiya ilə manyak bir-birini öldürə bilər.
-- Kimin öldürdüyü və həkimin kimi qoruduğu elan olunmur.
+- Həmin gecə ölən rolun hərəkəti yenə işləyir. Mafiya, manyak və komissar bir-birini öldürə bilər.
+- Kimin öldürdüyü (komissarın gülləsi də) və həkimin kimi qoruduğu elan olunmur.
 
 ### Səsvermə
 
 - Canlı hər kəs başqa canlıya və ya "Heç kim"ə səs verir.
-- Səslər hamıya görünür və vaxt bitənə qədər dəyişdirilə bilər. Səsvermə vaxtından tez bitmir.
+- Səslər hamıya görünür və səsvermə bitənə qədər dəyişdirilə bilər.
+- Bütün canlılar səs verən kimi səsvermə dərhal bitir. "Heç kim" də səsdir.
 - Ən çox səs alan asılır. Bərabərlikdə, "Heç kim" ən çox səs alanda və ya heç kim səs verməyəndə heç kim asılmır.
-- Səsvermə bitməmiş çıxana verilən səslər edilməmiş sayılır.
+- Səsvermə bitməmiş çıxana verilən səslər edilməmiş sayılır, sahibləri yenidən səs verməlidir.
 
 ### Qalib
 
@@ -245,7 +249,9 @@ Raund bir gecə və ondan sonrakı səsvermədir. Sakit raundların sayı səsve
 - [ ] Həkim həm mafiyadan, həm manyakdan qoruyur
 - [ ] Mafiya və manyak eyni gecə bir-birini öldürür
 - [ ] Mafiya səsverməsi: bərabərlik, "Heç kim", bloklanmış Don
+- [ ] Komissarın gülləsi: həkim qoruyur, məşuqə bloklayır, birinci gecə atılmır
 - [ ] Gündüz bərabərliyində heç kim asılmır
+- [ ] Son səs səsverməni bir dəfə bitirir
 - [ ] Qalib şərtlərinin hər biri və sırası
 - [ ] `RoomView` şəhərliyə, ölüyə və tamaşaçıya gizli heç nə göstərmir
 - [ ] Eyni anda 10 `advance` yalnız bir keçid yaradır
