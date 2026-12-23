@@ -83,6 +83,7 @@ create table players (
   left_at timestamptz
 );
 create unique index players_name on players (room_id, lower(name)) where left_at is null;
+create index players_room on players (room_id);
 
 create table games (
   id uuid primary key default gen_random_uuid(),
@@ -111,6 +112,7 @@ create table messages (
   text text not null,
   created_at timestamptz not null default now()
 );
+create index messages_room on messages (room_id, id);
 
 alter table rooms enable row level security;
 alter table players enable row level security;
@@ -122,6 +124,8 @@ alter table messages enable row level security;
 - `games.state`: rollar, canlılar, mərhələ, raund, hadisələr, həkimin və məşuqənin son hədəfi, həkimin özünü seçmək haqqı, son səsvermənin səsləri, sakit raund sayğacı, qalib.
 - Hər mərhələnin öz `phase_id`-si var. Hərəkətlər ona bağlıdır, ona görə köhnə mərhələnin gecikmiş sorğusu yeni mərhələyə düşə bilməz.
 - RLS açıqdır, policy yoxdur: baza yalnız serverin açarı ilə oxunur.
+- İcazələr migrasiyada əl ilə verilir: `service_role` yalnız lazım olanı alır, `anon` və `authenticated` nə cədvələ, nə funksiyaya çata bilir.
+- Tam SQL `supabase/migrations`-dadır. Aşağıdakı funksiyalar qısaldılıb.
 
 ### Yarış vəziyyətləri
 
@@ -170,9 +174,24 @@ Keçidin addımları:
 3. Engine yeni vəziyyəti hesablayır.
 4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
 
-Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı, amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda `commit_game` çağırılır: yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün (`phaseSeconds` = `null`) `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır.
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı (`leave_room`), amma mərhələ və vaxt dəyişmir. İstisna: çıxışdan sonra qalib bilinirsə, mərhələ `finished` olur. Onda yeni `phase_id` yazılır, `finished`-in müddəti olmadığı üçün `phase_ends_at` boş qalır. Çıxanın `actions` sətirlərini engine nəzərə almır.
 
 Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
+
+### Atomik yazılar
+
+Yazı bir neçə cədvələ toxunursa və ya yoxlama ilə yazı arasında başqası girə bilərsə, SQL funksiyası ilə gedir. Qalan hər şey versiya şərti ilə adi `UPDATE`-dir.
+
+| Funksiya | Nə edir | Cavab |
+|---|---|---|
+| `submit_action` | Seçim və ya səs | `false`: gec qaldın |
+| `commit_game` | Mərhələ keçidi | `false`: versiya köhnədir |
+| `create_room` | Otaq və host birlikdə | `false`: kod tutulub |
+| `join_room` | 24 saat, 20 nəfər və ad yoxlaması, sonra giriş | `OK`, `NOT_FOUND`, `ROOM_FULL`, `NAME_TAKEN` |
+| `start_game` | Oyun və `rooms.game_id` birlikdə | `false`: versiya köhnədir və ya oyun artıq var |
+| `leave_room` | Çıxış, yeni host və oyunun vəziyyəti birlikdə | `false`: versiya köhnədir |
+
+Yeni hostu və vəziyyəti server hesablayır, SQL oyun qaydası bilmir. Onlayn heç kim yoxdursa, `host_id` boş qalır və ilk qayıdan oyunçu host olur. Kilid sırası həmişə `rooms`, sonra `games`-dir.
 
 ## 5. Axınlar
 
@@ -185,6 +204,7 @@ Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, hos
 ### 5.2 Yenilənmə
 
 - Brauzer hər **2 saniyədə** `GET /state?after={son mesajın id-si}` çağırır. Cavab tam `RoomView`-dur, chatdan yalnız yeni mesajlar gəlir. İlk çağırışda son 100 mesaj.
+- `game.id` dəyişəndə (lobbi → oyun, oyun → lobbi) və oyunçu özü öləndə brauzer chatı təmizləyir və mesajları `after=0` ilə yenidən istəyir.
 - İnterval hamı üçün və bütün mərhələlərdə eynidir, ona görə kimin nə etdiyini göstərmir.
 - Öz hərəkətindən sonra, vaxt bitəndə və ekrana qayıdanda dərhal soruşur.
 - Eyni anda yalnız bir `state` sorğusu gedir.
@@ -230,7 +250,7 @@ Brauzerə gedən hər şey bir funksiyadan çıxır: `buildRoomView(viewer, data
 | Mafiya chatı / ölülər chatı | Canlı mafiya / bu oyunda ölənlər |
 | Bütün rollar | Finalda hamı |
 
-Əvvəlki oyunun mesajları və hadisələri yeni oyunda qaytarılmır. Cavab `Cache-Control: no-store` ilə gedir.
+Lobbi və oyun chatı ayrıdır: oyunda yalnız `game_id`-si bu oyun olan, lobbidə yalnız `game_id`-si boş olan mesajlar qaytarılır. Əvvəlki oyunun hadisələri yeni oyunda qaytarılmır. Cavab `Cache-Control: no-store` ilə gedir.
 
 ### 5.5 Səs (3-cü mərhələ)
 
