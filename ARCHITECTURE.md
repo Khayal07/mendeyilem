@@ -1,0 +1,400 @@
+# Mən Deyiləm: arxitektura
+
+Oyun qaydaları `SPEC.md`-dədir. Bu fayl onların texniki həllidir.
+
+## 1. Çərçivə
+
+- 5-20 nəfərlik dost oyunu, bir neçə paralel otaq. İki nəfər yazır, xərc 0, deploy Vercel.
+- Qeydiyyat, parol, şəxsi məlumat yoxdur.
+- **Qorunan bir şey var: rollar.** Brauzer alətlərini açan adam başqasının rolunu görməməlidir. Bundan artıq təhlükəsizlik qatı qurulmur.
+- Prioritet: işlək olsun → rol sızmasın → kod sadə qalsın.
+
+## 2. Ümumi sxem
+
+```mermaid
+flowchart LR
+  B["Brauzer (Next.js UI)"]
+  A["API (Vercel Functions)"]
+  E["Engine (təmiz TypeScript)"]
+  D[("Supabase Postgres")]
+  L["LiveKit Cloud (3-cü mərhələ)"]
+
+  B -->|"hər 2 saniyə GET /state"| A
+  B -->|"seçim, səs, mesaj"| A
+  A --> E
+  A --> D
+  A -.->|"otaq açır, bağlayır"| L
+  B <-.->|"səs"| L
+```
+
+Server hər şeyi bilir, brauzer yalnız öz görə biləcəyini alır. Brauzer bazaya birbaşa qoşulmur.
+
+| Hissə | Seçim |
+|---|---|
+| UI və API | Next.js (App Router), TypeScript |
+| Baza | Supabase Postgres |
+| Yenilənmə | Polling, hər 2 saniyə |
+| Giriş yoxlaması | Zod |
+| Test | Vitest |
+| Səs (3-cü mərhələ) | LiveKit Cloud |
+
+## 3. Qatlar
+
+| Qat | Qovluq | Məsuliyyət |
+|---|---|---|
+| Ortaq | `src/shared` | Tiplər, sabitlər (mafiya cədvəli, müddətlər) |
+| Engine | `src/engine` | Bütün oyun qaydaları. Baza, şəbəkə, `Date.now()`, `Math.random()` yoxdur |
+| Server | `src/server` | Baza, token yoxlaması, `buildRoomView`, sonra səs |
+| API | `src/app/api` | Sorğunu yoxlayır, serveri çağırır |
+| Klient | `src/client` | Polling, taymer, API çağırışları |
+| UI | `src/app`, `src/components` | Ekranlar, yalnız `src/client` ilə işləyir |
+
+```ts
+createGame(playerIds: string[], settings: RoomSettings, rng: Rng): GameState
+availableActions(state: GameState, playerId: string): AvailableAction[]
+isNightComplete(state: GameState, actions: Action[]): boolean
+advancePhase(state: GameState, actions: Action[], rng: Rng): GameState
+removePlayer(state: GameState, playerId: string): GameState
+```
+
+`rng` kənardan gəlir: serverdə `crypto`, testdə sabit toxum. Eyni giriş eyni nəticə verir.
+
+## 4. Baza
+
+```sql
+create table rooms (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  host_id uuid,
+  settings jsonb not null,
+  game_id uuid,
+  version int not null default 0,
+  last_active_at timestamptz not null default now()
+);
+
+create table players (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references rooms on delete cascade,
+  name text not null,
+  token_hash text not null unique,
+  joined_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  left_at timestamptz
+);
+create unique index players_name on players (room_id, lower(name)) where left_at is null;
+
+create table games (
+  id uuid primary key default gen_random_uuid(),
+  room_id uuid not null references rooms on delete cascade,
+  state jsonb not null,
+  phase_id uuid not null default gen_random_uuid(),
+  phase_ends_at timestamptz,
+  version int not null default 0
+);
+
+create table actions (
+  phase_id uuid not null,
+  game_id uuid not null references games on delete cascade,
+  player_id uuid not null references players on delete cascade,
+  kind text not null,
+  target_id uuid,
+  primary key (phase_id, player_id, kind)
+);
+
+create table messages (
+  id bigint generated always as identity primary key,
+  room_id uuid not null references rooms on delete cascade,
+  game_id uuid references games on delete cascade,
+  channel text not null,
+  player_id uuid not null references players on delete cascade,
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table rooms enable row level security;
+alter table players enable row level security;
+alter table games enable row level security;
+alter table actions enable row level security;
+alter table messages enable row level security;
+```
+
+- `games.state`: rollar, canlılar, mərhələ, raund, hadisələr, həkimin və məşuqənin son hədəfi, sakit raund sayğacı.
+- Hər mərhələnin öz `phase_id`-si var. Hərəkətlər ona bağlıdır, ona görə köhnə mərhələnin gecikmiş sorğusu yeni mərhələyə düşə bilməz.
+- RLS açıqdır, policy yoxdur: baza yalnız serverin açarı ilə oxunur.
+
+### Yarış vəziyyətləri
+
+Bir qayda hamısını həll edir: **oyuna hər yazı `games.version`-u artırır, mərhələ keçidi yalnız versiya dəyişməyibsə yazılır.** `version` daxilidir, brauzerə göndərilmir.
+
+```sql
+-- Seçim və ya səs. false = gec qaldın, mərhələ bitib.
+create function submit_action(p_game uuid, p_phase uuid, p_player uuid, p_kind text, p_target uuid)
+returns boolean language plpgsql as $$
+begin
+  update games set version = version + 1
+   where id = p_game and phase_id = p_phase and clock_timestamp() < phase_ends_at;
+  if not found then return false; end if;
+
+  -- "Hazıram" basandan sonra seçim dəyişmir
+  if exists (select 1 from actions
+              where phase_id = p_phase and player_id = p_player and kind = 'ready') then
+    return false;
+  end if;
+
+  insert into actions (phase_id, game_id, player_id, kind, target_id)
+  values (p_phase, p_game, p_player, p_kind, p_target)
+  on conflict (phase_id, player_id, kind) do update set target_id = excluded.target_id;
+  return true;
+end $$;
+
+-- Mərhələ keçidi. false = başqası qabaqladı və ya yeni seçim gəldi, yenidən oxu.
+create function commit_game(p_game uuid, p_version int, p_state jsonb, p_seconds int)
+returns boolean language plpgsql as $$
+begin
+  update games
+     set state = p_state, version = version + 1, phase_id = gen_random_uuid(),
+         phase_ends_at = clock_timestamp() + make_interval(secs => p_seconds)
+   where id = p_game and version = p_version;
+  return found;
+end $$;
+
+revoke execute on function submit_action, commit_game from public, anon, authenticated;
+grant execute on function submit_action, commit_game to service_role;
+```
+
+Keçidin addımları:
+
+1. Əvvəl `games` sətri, **sonra** `actions` oxunur. Sıra vacibdir.
+2. Vaxt bitməyibsə və gecə tamamlanmayıbsa, heç nə edilmir. Vaxt bazanın saatı ilə yoxlanır.
+3. Engine yeni vəziyyəti hesablayır.
+4. `commit_game` oxunan `version` ilə çağırılır. `false` gəlsə, 1-ci addımdan təkrar, maksimum 3 dəfə.
+
+Oyunçu oyundan çıxanda da eyni yol: `removePlayer` → versiya yoxlaması ilə yazı, amma mərhələ və vaxt dəyişmir. Çıxanın `actions` sətirlərini engine nəzərə almır.
+
+Lobbi üçün eyni prinsip `rooms.version` ilədir: giriş, çıxış, ayar, host dəyişməsi və start onu artırır, start oxuduğu versiya ilə yazılır. İki dəfə "Başla" basılsa, ikincisi heç nə etmir. 20 nəfər limiti giriş yazısının içində yoxlanır.
+
+## 5. Axınlar
+
+### 5.1 Giriş
+
+1. `POST /join` ad göndərir, server təsadüfi token qaytarır. Bazada tokenin SHA-256 hash-i qalır.
+2. Brauzer tokeni `localStorage`-da otaq koduna görə saxlayır və hər sorğuda `Authorization` başlığında göndərir.
+3. Səhifə yenilənəndə və ya qayıdanda eyni token eyni oyunçunu tapır.
+
+### 5.2 Yenilənmə
+
+- Brauzer hər **2 saniyədə** `GET /state?after={son mesajın id-si}` çağırır. Cavab tam `RoomView`-dur, chatdan yalnız yeni mesajlar gəlir. İlk çağırışda son 100 mesaj.
+- İnterval hamı üçün və bütün mərhələlərdə eynidir, ona görə kimin nə etdiyini göstərmir.
+- Öz hərəkətindən sonra, vaxt bitəndə və ekrana qayıdanda dərhal soruşur.
+- Eyni anda yalnız bir `state` sorğusu gedir.
+- `last_seen_at` bu sorğu ilə yenilənir (10 saniyədə bir dəfədən çox yazılmır). Ayrıca heartbeat yoxdur.
+- Oflayn hostun əvəzlənməsi də burada yoxlanır.
+- Gizli tabda polling dayanır. Lobbidə və finalda 10 dəqiqə toxunulmasa, dayanır və "Davam et" düyməsi çıxır. Bu, unudulmuş tabların limiti yeməsinin qarşısını alır.
+
+### 5.3 Mərhələ keçidi
+
+Vercel-də fon taymeri yoxdur. Vaxt bitəndə brauzerlər `POST /advance` çağırır, qərarı server verir. Gecə hamı "Hazıram" basanda keçid son `POST /action`-ın içində olur. Hamı çıxıbsa, qayıdan ilk adam bir mərhələ keçirir və yeni vaxt başlayır.
+
+```mermaid
+sequenceDiagram
+  participant P as Brauzerlər
+  participant A as API
+  participant D as Postgres
+
+  P->>A: POST /action (phaseId, hədəf)
+  A->>A: canlıdır? rolu uyğundur? hədəf icazəlidir?
+  A->>D: submit_action
+  Note over P: vaxt bitdi
+  P->>A: POST /advance (10 brauzer eyni anda)
+  A->>D: games, sonra actions oxunur
+  A->>A: advancePhase
+  A->>D: commit_game(version)
+  Note over A,D: biri yazır, qalanları false alır
+  P->>A: GET /state
+  A-->>P: hərəyə öz RoomView-u
+```
+
+### 5.4 Gizlilik
+
+Brauzerə gedən hər şey bir funksiyadan çıxır: `buildRoomView(viewer, data)`. `GameState` heç vaxt birbaşa qaytarılmır. Baxan dörd növdür: canlı, ölü, tamaşaçı, final.
+
+| Məlumat | Kim görür |
+|---|---|
+| Öz rolu və seçimləri | Özü |
+| Mafiya üzvləri, onların gecə seçimləri | Canlı mafiya |
+| Komissarın, Donun cavabı, "bloklandın" | Yalnız özü |
+| Ölənin rolu | Ayar açıqdırsa hamı |
+| Gündüz səsləri | Hamı |
+| Kimin "Hazıram" basdığı | Heç kim (yalnız öz düyməsi) |
+| Mafiya chatı / ölülər chatı | Canlı mafiya / bu oyunda ölənlər |
+| Bütün rollar | Finalda hamı |
+
+Əvvəlki oyunun mesajları və hadisələri yeni oyunda qaytarılmır. Cavab `Cache-Control: no-store` ilə gedir.
+
+### 5.5 Səs (3-cü mərhələ)
+
+Mikrofon icazələrini dəyişmək əvəzinə hər səsli hissənin **öz otağı** var:
+
+| Hissə | Otaq adı | Kim danışır | Kim dinləyir |
+|---|---|---|---|
+| Lobbi, final | `lobby-{phaseId və ya roomId}` | Hamı | Hamı |
+| Müzakirə + səsvermə | `day-{gameId}-{raund}` | Canlılar | Hamı |
+| Gecə | `night-{gameId}-{raund}` | Canlı mafiya | Canlı mafiya |
+
+1. Mərhələ dəyişəndə server köhnə otağı silir (hamı ayrılır), yenisini açır.
+2. Brauzer `RoomView.voice.room` dəyişdiyini görür, yeni token alıb qoşulur.
+3. Token yalnız bir otaq üçündür. Otaq adları təkrarlanmır, ona görə köhnə token ən çoxu artıq boş olan otağa aparır.
+4. Gecə hamı ümumi otaqdan ayrılır, ona görə siyahıdan mafiya bilinmir. Həm də gecə yalnız mafiya dəqiqə xərcləyir.
+5. Silmə uğursuz olsa, oyun dayanmır: brauzer özü də ayrılır, server növbəti keçiddə yenidən silir. Dost oyunu üçün bu qalıq risk qəbul olunur.
+
+## 6. API
+
+Bütün yollar `/api/rooms` altındadır.
+
+| Metod | Yol | İş | Kim |
+|---|---|---|---|
+| POST | `/` | Otaq yaradır | Hamı |
+| POST | `/:code/join` | Otağa girir, token qaytarır | Hamı |
+| GET | `/:code/state` | `RoomView` | Üzv |
+| PATCH | `/:code/settings` | Ayarlar, lobbidə | Host |
+| POST | `/:code/start` | Oyunu başladır | Host |
+| POST | `/:code/restart` | Finaldan lobbiyə | Host |
+| POST | `/:code/action` | Gecə seçimi, "Hazıram", səs. `phaseId` məcburidir | Canlı |
+| POST | `/:code/advance` | Vaxtı bitmiş mərhələni keçirir | Üzv |
+| POST | `/:code/messages` | Chat | İcazəsi olan |
+| POST | `/:code/remove` | Oyunçunu çıxarır | Host |
+| POST | `/:code/leave` | Otaqdan çıxır | Üzv |
+| POST | `/:code/voice-token` | LiveKit tokeni (3-cü mərhələ) | İcazəsi olan |
+
+Xəta: `{ "error": { "code": "NOT_HOST", "message": "..." } }`. Kodlar: `NOT_FOUND`, `NAME_TAKEN`, `ROOM_FULL`, `NOT_HOST`, `NOT_ALLOWED`, `PHASE_OVER`, `BAD_SETTINGS`, `TOO_FAST`.
+
+## 7. Ortaq tiplər
+
+Fayl: `src/shared/types.ts`. UI ilə serverin müqaviləsidir, dəyişiklik ayrıca PR ilə olur.
+
+```ts
+export type Role =
+  | "citizen" | "mafia" | "don" | "commissar"
+  | "doctor" | "mistress" | "maniac";
+
+export type Phase =
+  | "role_reveal" | "night" | "morning"
+  | "discussion" | "voting" | "vote_result" | "finished";
+
+export type Winner = "town" | "mafia" | "maniac" | "draw";
+export type Channel = "all" | "mafia" | "dead";
+
+export type ActionKind =
+  | "mafia_kill" | "don_check" | "commissar_check"
+  | "doctor_save" | "mistress_block" | "maniac_kill"
+  | "suspect"   // oyuna təsir etməyən seçim
+  | "ready"     // gecə seçimini bağlayır
+  | "vote";
+
+export interface RoomSettings {
+  mode: "online" | "in_person";
+  revealRoleOnDeath: boolean;
+  mafiaCount: "auto" | 1 | 2 | 3 | 4;
+  roles: { doctor: boolean; don: boolean; mistress: boolean; maniac: boolean };
+  discussionSeconds: 120 | 180 | 300;
+  voice: boolean;        // 3-cü mərhələyə qədər həmişə false
+}
+
+export interface PlayerView {
+  id: string;
+  name: string;
+  isHost: boolean;
+  online: boolean;
+  status: "waiting" | "alive" | "dead"; // waiting = lobbidədir və ya növbəti oyunu gözləyir
+  role: Role | null;     // yalnız görməyə icazə varsa dolur
+}
+
+export interface AvailableAction {
+  kind: ActionKind;
+  targetIds: string[];      // icazəli hədəfləri server verir
+  chosen: boolean;          // seçim edilib
+  chosenId: string | null;  // chosen = true və null: "Heç kim"
+}
+
+export interface Ballot {
+  voterId: string;
+  targetId: string | null;  // null = "Heç kim"
+}
+
+export type GameEvent = { id: string; round: number } & (
+  | { type: "died" | "lynched" | "left"; playerId: string; role: Role | null }
+  | { type: "nobody_died" | "nobody_lynched" | "blocked" }
+  | { type: "commissar_result"; playerId: string; result: "mafia" | "maniac" | "clean" }
+  | { type: "don_result"; playerId: string; isCommissar: boolean }
+);
+
+export interface ChatMessage {
+  id: number;
+  channel: Channel;
+  playerId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface GameView {
+  id: string;
+  phaseId: string;          // hər /action sorğusunda geri göndərilir
+  phase: Phase;
+  round: number;
+  phaseEndsAt: string | null;
+  myRole: Role | null;      // null = tamaşaçı
+  actions: AvailableAction[];
+  ready: boolean;           // özüm "Hazıram" basmışam
+  votes: Ballot[];          // voting və vote_result
+  mafiaVotes: Ballot[];     // gecə yalnız canlı mafiyaya
+  events: GameEvent[];
+  winner: Winner | null;
+}
+
+export interface RoomView {
+  code: string;
+  serverTime: string;       // taymer buna görə hesablanır
+  meId: string;
+  settings: RoomSettings;
+  players: PlayerView[];
+  game: GameView | null;    // null = lobbi
+  messages: ChatMessage[];  // ?after= verilibsə yalnız yenilər
+  canWriteTo: Channel[];
+  voice: { room: string | null; canSpeak: boolean };
+}
+```
+
+## 8. Pulsuz limitlər
+
+Hesab: 10 nəfər, 45 dəqiqə, hər 2 saniyədə sorğu = **13,500 sorğu**, bazadan sorğu başına təxminən 8 kB (fərziyyə).
+
+| Xidmət | Aylıq limit | Bir oyun | Təxminən |
+|---|---|---|---|
+| Vercel | 1,000,000 çağırış | 13,500 | 74 oyun |
+| Supabase | 5 GB çıxan trafik | ~108 MB | 46 oyun |
+| LiveKit (3-cü mərhələ) | 5,000 iştirakçı-dəqiqə | ən çox 450 | 11+ səsli oyun |
+
+- 20 nəfərlik oyun bunun iki qatını xərcləyir. Bir qrup üçün kifayətdir.
+- 8 kB təxmindir. İlk real oyundan sonra Vercel və Supabase panelində yoxlanır. Çox çıxsa, interval 3 saniyə edilir, bu bir sabitdir.
+- Supabase bir həftə az istifadə olunan pulsuz layihəni dayandıra bilər. Oyundan əvvəl sayta girib yoxlayın, dayanıbsa paneldən bərpa olunur.
+- Gündə bir dəfə Vercel Cron 24 saatdan köhnə otaqları silir. API belə otağı onsuz da bağlı sayır.
+
+## 9. Qərarlar
+
+| Qərar | Rədd edilən | Səbəb |
+|---|---|---|
+| Polling, 2 saniyə | Supabase Realtime, WebSocket | Ayrıca kanal, icazə və gizlilik problemi yoxdur. 2 saniyəlik gecikmə bu oyuna mane olmur |
+| `localStorage` tokeni | Cookie sessiyası, CSRF, 7 günlük müddət, logout | Hesab və şəxsi məlumat yoxdur. Oğurlansa, ən pisi bir oyunun rolu görünər |
+| Bir `version` sayğacı | Əmr qəbzləri, ayrı reviziyalar, kilid sırası | Eyni yarışları iki kiçik SQL funksiyası bağlayır |
+| Hərəkətdə `phaseId` | `commandId`, `clientSeq` | Təkrar sorğu eyni sətri yazır. Klient səsləri növbə ilə göndərir |
+| Hər hissəyə ayrı səs otağı | Mikrofon icazələrini dəyişmək | Köhnə icazə və köhnə token problemi yaranmır |
+| Limit yalnız chatda | IP və sessiya limitləri cədvəli | Link qrupdadır. Problem olsa, sonra əlavə olunar |
+
+**Bilərəkdən qorunmur:** dostların kənarda yazışması, ekran göstərməsi, eyni adamın iki brauzerdən girməsi.
+
+## 10. Yoxlanmalı risklər
+
+1. Telefonda ekran sönəndə oyunçu oflayn olur. Oyun ərzində ekranı açıq saxlamaq üçün Wake Lock API sınanmalıdır.
+2. Sorğunun real ölçüsü və CPU vaxtı ilk oyundan sonra ölçülməlidir.
+3. iOS Safari-də səs ayrıca sınanmalıdır.
